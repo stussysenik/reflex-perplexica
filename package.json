@@ -1,0 +1,10 @@
+{
+  "name": "reflex-perplexica",
+  "private": true,
+  "description": "AI search engine rebuilt on Reflex (Python) + Temporal + DSPy/LangGraph, wrapping a Carbon+CVA+XState React design-system. Self-hosted on Hetzner.",
+  "scripts": {
+    "check": "pnpm -r --if-present run check",
+    "lint": "pnpm -r --if-present run lint",
+    "typecheck": "pnpm -r --if-present run typecheck"
+  }
+}

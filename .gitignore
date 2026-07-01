@@ -1,0 +1,31 @@
+assets/external/
+.web
+.states
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Reflex
+.web/
+*.db
+.states/
+reflex.db
+
+# Node
+node_modules/
+packages/*/dist/
+
+# Env & secrets
+.env
+.env.local
+!.env.example
+
+# OS / editor
+.DS_Store
+
+# Data
+/data/
