@@ -1,36 +1,19 @@
-"""Welcome to Reflex! This file outlines the steps to create a basic app."""
+"""Reflex Perplexica (FYOA) — app entrypoint and route registration.
+
+A Carbon-skinned rebuild of the reference FYOA layout: a responsive shell (desktop
+sidebar / mobile bottom tabs) wrapping the Search, Discover, Library, and Settings
+surfaces, plus a standalone shared-answer page.
+"""
 
 import reflex as rx
 
-from rxconfig import config
+from reflex_perplexica.pages import discover, home, library, settings, shared, showcase
 
+app = rx.App(stylesheets=["/app.css"])
 
-class State(rx.State):
-    """The app state."""
-
-
-def index() -> rx.Component:
-    # Welcome Page (Index)
-    return rx.container(
-        rx.color_mode.button(position="top-right"),
-        rx.vstack(
-            rx.heading("Welcome to Reflex!", size="9"),
-            rx.text(
-                "Get started by editing ",
-                rx.code(f"{config.app_name}/{config.app_name}.py"),
-                size="5",
-            ),
-            rx.link(
-                rx.button("Check out our docs!"),
-                href="https://reflex.dev/docs/getting-started/introduction/",
-                is_external=True,
-            ),
-            spacing="5",
-            justify="center",
-            min_height="85vh",
-        ),
-    )
-
-
-app = rx.App()
-app.add_page(index)
+app.add_page(home, route="/", title="FYOA — Find Your Own Answer")
+app.add_page(discover, route="/discover", title="Discover · FYOA")
+app.add_page(library, route="/library", title="Library · FYOA")
+app.add_page(settings, route="/settings", title="Settings · FYOA")
+app.add_page(shared, route="/s/[slug]", title="Shared · FYOA")
+app.add_page(showcase, route="/showcase", title="Design system · FYOA")

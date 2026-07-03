@@ -1,0 +1,36 @@
+{
+  "draft.predict": {
+    "traces": [],
+    "train": [],
+    "demos": [],
+    "signature": {
+      "instructions": "Write a clear, well-structured answer grounded ONLY in the numbered sources.\n\nCite claims inline with `[n]` markers matching the source numbers. Do not\ninvent facts or cite sources that are not listed.",
+      "fields": [
+        {
+          "prefix": "Query:",
+          "description": "${query}"
+        },
+        {
+          "prefix": "Sources:",
+          "description": "numbered sources: '[1] title — url — snippet' per line"
+        },
+        {
+          "prefix": "Reasoning:",
+          "description": "${reasoning}"
+        },
+        {
+          "prefix": "Answer:",
+          "description": "markdown answer with inline [n] citation markers"
+        }
+      ]
+    },
+    "lm": null
+  },
+  "metadata": {
+    "dependency_versions": {
+      "python": "3.12",
+      "dspy": "3.2.1",
+      "cloudpickle": "3.1"
+    }
+  }
+}

@@ -1,0 +1,95 @@
+# Dev dependencies only — the app (web + worker) runs on the host via `reflex run`
+# and `python -m reflex_perplexica.workflows.worker`. These are the same pinned
+# images the prod compose (deploy/docker-compose.yml) uses, so dev mirrors prod.
+#
+#   docker compose -f deploy/docker-compose.dev.yml up -d
+#
+# SurrealDB   -> ws://localhost:8000  (app data: chats, uploads, vectors, modes)
+# Temporal    -> localhost:7233       (workflow history only, in temporal-postgres)
+# Temporal UI -> http://localhost:8080
+# SearxNG     -> http://localhost:8888 (search backend)
+
+name: reflex-perplexica-dev
+
+services:
+  surrealdb:
+    image: surrealdb/surrealdb:v2.1.4
+    # The image is distroless/non-root; the named volume is root-owned, so run as
+    # root or RocksDB fails with PermissionDenied on first start.
+    user: root
+    command:
+      - start
+      - --user
+      - root
+      - --pass
+      - root
+      - --log
+      - info
+      - rocksdb:/data/database.db
+    ports:
+      - "8000:8000"
+    volumes:
+      - surrealdb-data:/data
+    healthcheck:
+      # The image is distroless; the surreal binary self-checks readiness.
+      test: ["CMD", "/surreal", "is-ready", "--endpoint", "http://localhost:8000"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  temporal-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: temporal
+      POSTGRES_DB: temporal
+    volumes:
+      - temporal-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    depends_on:
+      temporal-postgres:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: temporal
+      POSTGRES_SEEDS: temporal-postgres
+    ports:
+      - "7233:7233"
+    healthcheck:
+      test: ["CMD", "tctl", "--address", "temporal:7233", "cluster", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  temporal-ui:
+    image: temporalio/ui:2.34.0
+    depends_on:
+      - temporal
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8080:8080"
+
+  searxng:
+    # NB: searxng's registry prunes old dated tags — re-pin when pulls 404.
+    image: searxng/searxng:2026.7.2-67973783d
+    volumes:
+      - ./searxng:/etc/searxng:ro
+    environment:
+      SEARXNG_BASE_URL: http://localhost:8888/
+    ports:
+      - "8888:8080"
+
+volumes:
+  surrealdb-data:
+  temporal-postgres-data:

@@ -1,0 +1,42 @@
+{
+  "suggest": {
+    "traces": [],
+    "train": [],
+    "demos": [
+      {
+        "query": "who wrote Dune?",
+        "answer": "Dune was written by Frank Herbert in 1965 [1].",
+        "questions": [
+          "What awards did Dune win?",
+          "How many sequels did Frank Herbert write?",
+          "What inspired the world of Dune?"
+        ]
+      }
+    ],
+    "signature": {
+      "instructions": "Propose 3 to 5 concise follow-up questions a curious reader would ask next.\n\nGround them in the answer and its sources; each should be answerable by a new\nsearch. Keep them short and standalone.",
+      "fields": [
+        {
+          "prefix": "Query:",
+          "description": "${query}"
+        },
+        {
+          "prefix": "Answer:",
+          "description": "${answer}"
+        },
+        {
+          "prefix": "Questions:",
+          "description": "3 to 5 short follow-up questions"
+        }
+      ]
+    },
+    "lm": null
+  },
+  "metadata": {
+    "dependency_versions": {
+      "python": "3.12",
+      "dspy": "3.2.1",
+      "cloudpickle": "3.1"
+    }
+  }
+}

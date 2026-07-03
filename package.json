@@ -3,8 +3,10 @@
   "private": true,
   "description": "AI search engine rebuilt on Reflex (Python) + Temporal + DSPy/LangGraph, wrapping a Carbon+CVA+XState React design-system. Self-hosted on Hetzner.",
   "scripts": {
-    "check": "pnpm -r --if-present run check",
-    "lint": "pnpm -r --if-present run lint",
-    "typecheck": "pnpm -r --if-present run typecheck"
+    "check": "pnpm run check:ts && pnpm run check:py",
+    "check:ts": "pnpm -r --if-present run check",
+    "check:py": "uv run ruff check . && uv run ruff format --check . && uv run mypy reflex_perplexica && uv run pytest -q",
+    "lint": "pnpm -r --if-present run lint && uv run ruff check .",
+    "typecheck": "pnpm -r --if-present run typecheck && uv run mypy reflex_perplexica"
   }
 }

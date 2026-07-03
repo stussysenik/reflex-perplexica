@@ -7,10 +7,10 @@
 
 ## 2. Design system (Carbon + CVA + XState, Reflex-wrapped)
 
-- [ ] 2.1 Create `packages/design-system` TS package with `@carbon/react`, `class-variance-authority`, `xstate`; strict tsconfig
-- [ ] 2.2 Build wrapped Carbon primitives (Button, TextInput, Tile, Tag, Loading) with CVA variants; typecheck passes
-- [ ] 2.3 Author XState machines: search-mode selector, streaming-answer phases, upload flow; unit-test transitions
-- [ ] 2.4 Bind the wrapped components into Reflex via `rx.Component` (`library`/`tag`); render one Carbon button through a Reflex page in the browser
+- [x] 2.1 Create `packages/design-system` TS package with `@carbon/react`, `class-variance-authority`, `xstate`; strict tsconfig
+- [x] 2.2 Build wrapped Carbon primitives (Button, TextInput, Tile, Tag, Loading) with CVA variants; typecheck passes
+- [x] 2.3 Author XState machines: search-mode selector, streaming-answer phases, upload flow; unit-test transitions
+- [x] 2.4 Bind the wrapped components into Reflex via `rx.Component` (`library`/`tag`); render one Carbon button through a Reflex page in the browser
 - [ ] 2.5 Build responsive app shell (persistent nav, safe-area insets) verified at 320/768/1024/1440px with no horizontal overflow
 - [ ] 2.6 Add PWA manifest + service worker (installable, offline app shell); honor `prefers-reduced-motion`; keyboard + screen-reader pass
 

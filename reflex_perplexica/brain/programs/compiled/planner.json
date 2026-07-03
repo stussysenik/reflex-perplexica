@@ -1,0 +1,68 @@
+{
+  "plan": {
+    "traces": [],
+    "train": [],
+    "demos": [
+      {
+        "query": "latest solid-state battery advances",
+        "gathered": "",
+        "iteration": 0,
+        "available_actions": "web_search, academic_search, discussion_search, scrape_url, done",
+        "actions": [
+          {
+            "type": "web_search",
+            "query": "solid-state battery advances 2026"
+          },
+          {
+            "type": "academic_search",
+            "query": "solid-state electrolyte breakthrough"
+          }
+        ]
+      },
+      {
+        "query": "latest solid-state battery advances",
+        "gathered": "[several strong sources summarized]",
+        "iteration": 3,
+        "available_actions": "web_search, academic_search, scrape_url, done",
+        "actions": [
+          {
+            "type": "done"
+          }
+        ]
+      }
+    ],
+    "signature": {
+      "instructions": "Choose the next research actions to run in parallel, or emit `done` to stop.\n\nPrefer breadth early (web/academic/discussion searches), then `scrape_url` on\npromising results. Emit a single `done` action when the gathered context is\nsufficient to answer.",
+      "fields": [
+        {
+          "prefix": "Query:",
+          "description": "${query}"
+        },
+        {
+          "prefix": "Gathered:",
+          "description": "summary of results gathered so far; may be empty"
+        },
+        {
+          "prefix": "Iteration:",
+          "description": "0-based iteration number"
+        },
+        {
+          "prefix": "Available Actions:",
+          "description": "comma-separated allowed action types"
+        },
+        {
+          "prefix": "Actions:",
+          "description": "actions to run next; a single {type: done} stops the loop"
+        }
+      ]
+    },
+    "lm": null
+  },
+  "metadata": {
+    "dependency_versions": {
+      "python": "3.12",
+      "dspy": "3.2.1",
+      "cloudpickle": "3.1"
+    }
+  }
+}

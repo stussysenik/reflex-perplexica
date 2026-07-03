@@ -1,0 +1,51 @@
+# SearxNG configuration for the research backend.
+# JSON output is required — the search providers query `/search?format=json`;
+# SearxNG disables it by default, so it must be enabled explicitly.
+use_default_settings: true
+
+general:
+  instance_name: "reflex-perplexica"
+  # No public UI; this instance only serves the worker's JSON API.
+  donation_url: false
+  contact_url: false
+
+server:
+  # Overridden per-environment; the dev value is fine for local-only use.
+  secret_key: "dev-only-change-in-prod"
+  limiter: false
+  image_proxy: false
+  method: "GET"
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "en"
+  formats:
+    - html
+    - json
+
+engines:
+  - name: google
+    disabled: false
+  - name: duckduckgo
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: wikipedia
+    disabled: false
+  # Academic (scoped by academic_search)
+  - name: arxiv
+    disabled: false
+  - name: google scholar
+    disabled: false
+  - name: semantic scholar
+    disabled: false
+  - name: pubmed
+    disabled: false
+  # Discussion (scoped by discussion_search)
+  - name: reddit
+    disabled: false
+  - name: hackernews
+    disabled: false
+  - name: stackoverflow
+    disabled: false

@@ -1,0 +1,90 @@
+{
+  "classify": {
+    "traces": [],
+    "train": [],
+    "demos": [
+      {
+        "query": "hi there",
+        "chat_context": "",
+        "skip_search": true,
+        "standalone_query": "hi there",
+        "academic": false,
+        "discussion": false,
+        "weather": false,
+        "stock": false,
+        "calculation": false
+      },
+      {
+        "query": "what about in winter?",
+        "chat_context": "User: best hiking near Zurich? Assistant: [answer about summer trails]",
+        "skip_search": false,
+        "standalone_query": "best hiking trails near Zurich in winter",
+        "academic": false,
+        "discussion": true,
+        "weather": false,
+        "stock": false,
+        "calculation": false
+      },
+      {
+        "query": "weather in Berlin tomorrow",
+        "chat_context": "",
+        "skip_search": false,
+        "standalone_query": "weather in Berlin tomorrow",
+        "academic": false,
+        "discussion": false,
+        "weather": true,
+        "stock": false,
+        "calculation": false
+      }
+    ],
+    "signature": {
+      "instructions": "Classify a search query before research begins.\n\nDecide whether it can be answered directly (skip_search), rewrite follow-ups\ninto a standalone query, hint academic/discussion source domains, and flag\nlive-data widgets (weather/stock/calculation).",
+      "fields": [
+        {
+          "prefix": "Query:",
+          "description": "${query}"
+        },
+        {
+          "prefix": "Chat Context:",
+          "description": "prior conversation turns; may be empty"
+        },
+        {
+          "prefix": "Skip Search:",
+          "description": "True if answerable without web search"
+        },
+        {
+          "prefix": "Standalone Query:",
+          "description": "query rewritten to stand alone"
+        },
+        {
+          "prefix": "Academic:",
+          "description": "favor academic sources"
+        },
+        {
+          "prefix": "Discussion:",
+          "description": "favor forum/discussion sources"
+        },
+        {
+          "prefix": "Weather:",
+          "description": "asks for a weather forecast"
+        },
+        {
+          "prefix": "Stock:",
+          "description": "asks for a stock/ticker quote"
+        },
+        {
+          "prefix": "Calculation:",
+          "description": "asks to compute a numeric expression"
+        }
+      ]
+    },
+    "lm": null
+  },
+  "metadata": {
+    "dependency_versions": {
+      "python": "3.12",
+      "dspy": "3.2.1",
+      "cloudpickle": "3.1"
+    }
+  }
+}

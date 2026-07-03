@@ -1,0 +1,88 @@
+/* FYOA app shell — semantic tokens aliased over Carbon (@carbon/styles) design tokens.
+ *
+ * The shell root carries a Carbon theme-zone class (`cds--g10` light / `cds--g100`
+ * dark, driven by Reflex's color mode). Inside that zone Carbon emits its full
+ * `--cds-*` token set; the aliases below give them product-semantic names so the
+ * Python components read cleanly and stay Carbon-faithful. */
+
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+.fyoa-shell {
+  --surface-primary: var(--cds-background);
+  --surface-whisper: var(--cds-layer-01);
+  --surface-hover: var(--cds-layer-hover-01);
+  --surface-raised: var(--cds-layer-02);
+  --border-default: var(--cds-border-subtle-01);
+  --border-strong: var(--cds-border-strong-01);
+  --text-primary: var(--cds-text-primary);
+  --text-secondary: var(--cds-text-secondary);
+  --text-muted: var(--cds-text-helper);
+  --text-placeholder: var(--cds-text-placeholder);
+  --text-accent: var(--cds-link-primary);
+  --accent: var(--cds-interactive);
+
+  min-height: 100dvh;
+  background: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Carbon's stylesheet forces IBM Plex on its own components; extend it app-wide. */
+.fyoa-shell,
+.fyoa-shell input,
+.fyoa-shell button,
+.fyoa-shell textarea {
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+}
+
+.fyoa-mono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Sliding-pill nav item: the active/hover surface animates in behind the label. */
+.fyoa-navitem {
+  position: relative;
+  transition: color 180ms ease;
+}
+.fyoa-navitem::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--surface-whisper);
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 0;
+}
+.fyoa-navitem:hover::before,
+.fyoa-navitem[data-active="true"]::before {
+  opacity: 1;
+  transform: scale(1);
+}
+.fyoa-navitem > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Thin, theme-aware scrollbars so long answers/library lists feel native. */
+.fyoa-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.fyoa-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.fyoa-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fyoa-navitem,
+  .fyoa-navitem::before {
+    transition: none;
+  }
+}

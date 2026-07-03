@@ -4,4 +4,98 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "reflex>=0.9.6.post1",
+    # Durable orchestration
+    "temporalio>=1.9",
+    # AI brain: DSPy compiles prompts, LangGraph orchestrates, LangChain adapts,
+    # Pydantic types every boundary.
+    "dspy>=2.6",
+    "langgraph>=0.2.60",
+    "langchain>=0.3.14",
+    "langchain-openai>=0.2.14",
+    # Sovereign record
+    "surrealdb>=1.0.4",
+    # Config + settings contract (fail-fast on missing required env)
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    # Observability
+    "langsmith>=0.2",
+    "langfuse>=2.57",
+    # Upload ingestion
+    "pypdf>=5.1",
+    "python-docx>=1.1",
+    # HTTP for keyless widget/search providers
+    "httpx>=0.27",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "ruff>=0.9",
+    "mypy>=1.14",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".web", ".states", "brain/programs/compiled"]
+
+[tool.ruff.lint]
+# Correctness/suspicious/perf-leaning selection; style dogma stays off.
+select = ["E", "F", "I", "UP", "B", "ASYNC", "RUF"]
+ignore = [
+    "E501",   # line length is handled by the formatter, not the linter
+    "UP042",  # `(str, Enum)` is deliberate — StrEnum changes str(member) semantics
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+# Durability test: the worker's blocking sleep and pathlib/timeout use in async
+# helpers are deliberate (a long-running activity that must be SIGKILL-able).
+"tests/integration/_durability_worker.py" = ["ASYNC251", "ASYNC240"]
+"tests/integration/test_durability.py" = ["ASYNC109", "ASYNC240"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+# Third-party AI/infra libs ship partial or no stubs; don't let that block our code.
+ignore_missing_imports = true
+# DSPy programs subclass its untyped Signature/Module bases — legitimate framework use.
+disallow_subclassing_any = false
+disallow_untyped_defs = true
+warn_unused_ignores = false
+exclude = ["\\.web", "\\.states", "tests/e2e", "brain/programs/compiled"]
+
+[[tool.mypy.overrides]]
+module = ["reflex_perplexica.pages.*", "reflex_perplexica.components.*", "reflex_perplexica.design_system"]
+# The declarative view layer: every `rx.*` builder returns Any and events are
+# EventNamespace descriptors, so strict typing can't apply here. The typed spine
+# (config, models, db, brain, workflows) stays strict.
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+# numpy (transitive via dspy/langchain) ships py.typed stubs using 3.12-only
+# `type` syntax; don't follow into them while our target stays 3.11.
+module = ["numpy", "numpy.*"]
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
+[[tool.mypy.overrides]]
+module = ["reflex_perplexica.states.*"]
+# State fields/vars stay type-checked, but Reflex event handlers return the
+# framework's EventSpec/generator union — annotating every one buys nothing.
+disallow_untyped_defs = false
+warn_return_any = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "integration: requires docker-compose.dev.yml services (SurrealDB/Temporal/SearxNG)",
+    "live: hits real LLM/search providers; run manually, skipped in CI",
 ]
