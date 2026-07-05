@@ -3,7 +3,8 @@
 # image) and worker (python -m reflex_perplexica.workflows.worker).
 
 # ── 1. Design system (pnpm workspace member, tsc build) ─────────────────────
-FROM node:20-alpine AS design-system
+# node:24 — pnpm 11.5.1 uses node:sqlite, absent before Node 22.5 (build failed on 20).
+FROM node:24-alpine AS design-system
 RUN npm install -g pnpm@11.5.1
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -34,14 +35,18 @@ ENV PATH="/app/.venv/bin:$PATH" \
     TELEMETRY_ENABLED=false
 # Static client lands in .web/build/client; exported URLs point at localhost,
 # which the Reflex frontend rewrites to the serving domain at runtime.
-RUN reflex export --frontend-only --no-zip \
+# The app validates Settings at import (llm_api_key is required); the frontend
+# compile doesn't need a real key, so a placeholder scoped to THIS RUN satisfies
+# validation without baking a secret into the image. Runtime env supplies the real key.
+RUN LLM_API_KEY=build-only-placeholder reflex export --frontend-only --no-zip \
     && rm -rf .web/node_modules
 
 # ── 3. Runtime ───────────────────────────────────────────────────────────────
 FROM python:3.12-slim
 RUN useradd --create-home app \
     # /srv seeds the frontend-static volume ownership on first mount.
-    && mkdir /srv && chown app:app /srv
+    # -p: the slim base already ships /srv, so a bare mkdir errors.
+    && mkdir -p /srv && chown app:app /srv
 WORKDIR /app
 COPY --from=app-build --chown=app:app /app /app
 ENV PATH="/app/.venv/bin:$PATH" \
