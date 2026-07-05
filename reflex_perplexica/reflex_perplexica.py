@@ -5,15 +5,93 @@ sidebar / mobile bottom tabs) wrapping the Search, Discover, Library, and Settin
 surfaces, plus a standalone shared-answer page.
 """
 
+from typing import Any
+
 import reflex as rx
+from fastapi import FastAPI, File, UploadFile
 
-from reflex_perplexica.pages import discover, home, library, settings, shared, showcase
+from reflex_perplexica.observability import init_tracing
+from reflex_perplexica.pages import chat, discover, home, library, settings, shared, showcase
+from reflex_perplexica.states.chat import ChatState
+from reflex_perplexica.states.library import LibraryState
+from reflex_perplexica.states.search import SearchState
+from reflex_perplexica.states.settings import SettingsState
 
-app = rx.App(stylesheets=["/app.css"])
+# Custom backend routes (uploads) ride on the Reflex backend via api_transformer.
+api = FastAPI()
 
-app.add_page(home, route="/", title="FYOA — Find Your Own Answer")
+app = rx.App(
+    api_transformer=api,
+    stylesheets=["/app.css"],
+    head_components=[
+        rx.el.link(rel="manifest", href="/manifest.webmanifest"),
+        rx.el.link(rel="apple-touch-icon", href="/icons/apple-touch-icon.png"),
+        rx.el.meta(name="theme-color", content="#0f62fe"),
+        # Last viewport meta wins: extend Reflex's default with viewport-fit so
+        # safe-area env() insets resolve on notched devices.
+        rx.el.meta(
+            name="viewport", content="width=device-width, initial-scale=1, viewport-fit=cover"
+        ),
+        rx.el.script(
+            """
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/sw.js').then((reg) => {
+                        console.log('SW registered:', reg);
+                    }).catch((err) => {
+                        console.error('SW reg error:', err);
+                    });
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === '/' && document.activeElement && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+                    e.preventDefault();
+                    var composer = document.getElementById('composer-input');
+                    if (composer) composer.focus();
+                }
+            });
+            """
+        ),
+    ],
+)
+
+
+async def upload_file_endpoint(chat_id: str, file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
+    """FastAPI endpoint to handle file uploads, parsing, and embedding ingestion."""
+    from reflex_perplexica.brain.providers.uploads import ingest_file
+
+    content = await file.read()
+    upload = await ingest_file(
+        chat_id=chat_id,
+        filename=file.filename or "unknown",
+        mime=file.content_type or "application/octet-stream",
+        content=content,
+    )
+    return {
+        "status": "success",
+        "upload_id": upload.id,
+        "file_status": upload.status.value,
+        "error": upload.error,
+    }
+
+
+api.post("/api/upload/{chat_id}")(upload_file_endpoint)
+
+
+async def _init_tracing_task() -> None:
+    """Backend-startup tracing init — deliberately not at import time, so
+    `reflex export` (Docker build, no secrets) can import this module."""
+    init_tracing()
+
+
+app.register_lifespan_task(_init_tracing_task)
+
+# Single registration point — pages carry no @rx.page decorators, so `on_load`
+# here is authoritative (a duplicate registration would silently drop it).
+app.add_page(home, route="/", title="FYOA — Find Your Own Answer", on_load=SearchState.on_load)
+app.add_page(chat, route="/c/[chat_id]", title="Chat · FYOA", on_load=ChatState.on_load)
 app.add_page(discover, route="/discover", title="Discover · FYOA")
-app.add_page(library, route="/library", title="Library · FYOA")
-app.add_page(settings, route="/settings", title="Settings · FYOA")
+app.add_page(library, route="/library", title="Library · FYOA", on_load=LibraryState.on_load)
+app.add_page(settings, route="/settings", title="Settings · FYOA", on_load=SettingsState.on_load)
 app.add_page(shared, route="/s/[slug]", title="Shared · FYOA")
 app.add_page(showcase, route="/showcase", title="Design system · FYOA")

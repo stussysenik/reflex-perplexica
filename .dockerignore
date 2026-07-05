@@ -1,0 +1,16 @@
+# Keeps the deploy image build context lean; the Dockerfile copies only what it names.
+.git
+.venv
+.web
+node_modules
+**/node_modules
+**/__pycache__
+.pytest_cache
+.states
+packages/design-system/dist
+tests
+openspec
+.env
+.env.local
+*.log
+opencode_*.txt

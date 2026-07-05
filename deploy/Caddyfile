@@ -1,0 +1,21 @@
+# Automatic TLS for the configured domain; APP_DOMAIN comes from deploy/.env.
+{$APP_DOMAIN}
+
+encode zstd gzip
+
+# Reflex backend surface: event websocket, uploads, health probes, and the
+# app's FastAPI routes (/api/*). Everything else is the exported static client.
+@backend path /_event/* /_upload /_upload/* /ping /_health /api/*
+handle @backend {
+	reverse_proxy web:8001
+}
+
+handle {
+	root * /srv
+	# 404.html is the Reflex SPA fallback — dynamic routes (/c/<id>, /s/<slug>)
+	# resolve client-side after it loads.
+	try_files {path} {path}/ /404.html
+	file_server {
+		precompressed gzip
+	}
+}

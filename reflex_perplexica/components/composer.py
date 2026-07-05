@@ -11,6 +11,7 @@ import reflex as rx
 
 from reflex_perplexica import design_system as ds
 from reflex_perplexica.states.search import MODES, SearchState
+from reflex_perplexica.states.uploads import UploadsState
 
 
 def _mode_button(mode: dict[str, str]) -> rx.Component:
@@ -40,8 +41,34 @@ def _mode_selector() -> rx.Component:
     )
 
 
-def composer(placeholder: str = "Ask anything…") -> rx.Component:
+def composer(
+    placeholder: str = "Ask anything…",
+    on_submit: rx.EventHandler | None = None,
+    show_uploader: bool = False,
+    chat_id: rx.Var[str] | str = "",
+) -> rx.Component:
+    """Renders the query input composer, optionally incorporating the FileUploader."""
+    submit_action = on_submit if on_submit is not None else SearchState.submit
+
+    # Disable button if uploads are in progress
+    is_busy = UploadsState.state == "busy"
+
     return rx.box(
+        rx.cond(
+            show_uploader & (chat_id != ""),
+            rx.box(
+                ds.file_uploader(
+                    files=UploadsState.files,
+                    accept=".pdf,.docx,.txt",
+                    disabled=False,
+                    state=UploadsState.state,
+                    chat_id=chat_id,
+                    on_select=UploadsState.select_files,
+                    on_remove=UploadsState.remove_file,
+                ),
+                class_name="mb-3",
+            ),
+        ),
         ds.text_input(
             id="composer-input",
             label_text="Search query",
@@ -57,7 +84,8 @@ def composer(placeholder: str = "Ask anything…") -> rx.Component:
                 rx.icon("arrow-up", size=18),
                 variant="primary",
                 size="md",
-                on_click=SearchState.submit,
+                on_click=submit_action,
+                disabled=is_busy,
             ),
             class_name="flex items-center justify-between gap-3 mt-3",
         ),

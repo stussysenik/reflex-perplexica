@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     embedding_model: str = "nvidia/nv-embedqa-e5-v5"
     embedding_dim: int = 1024
 
+    # ── Instant lane (Cerebras — latency-critical calls; optional) ────────────
+    cerebras_api_key: str = ""
+    instant_model: str = "zai-glm-4.7"
+    instant_base_url: str = "https://api.cerebras.ai/v1"
+
     # ── SurrealDB (sovereign application record) ──────────────────────────────
     surreal_url: str = "ws://localhost:8000/rpc"
     surreal_user: str = "root"
@@ -71,6 +76,10 @@ class Settings(BaseSettings):
     @property
     def resolved_embedding_api_key(self) -> str:
         return self.embedding_api_key or self.llm_api_key
+
+    @property
+    def instant_enabled(self) -> bool:
+        return bool(self.cerebras_api_key)
 
     @property
     def langfuse_enabled(self) -> bool:

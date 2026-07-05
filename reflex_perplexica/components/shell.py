@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import reflex as rx
 
+from reflex_perplexica import design_system as ds
 from reflex_perplexica.states.shell import UIState
 
 # (route, label, lucide icon) — mirrors the reference's Search / Discover / Library.
@@ -150,6 +151,7 @@ def _bottom_nav() -> rx.Component:
         class_name="fixed bottom-0 left-0 right-0 z-40 lg:hidden",
         border_top="1px solid var(--border-default)",
         background="var(--surface-primary)",
+        padding_bottom="env(safe-area-inset-bottom)",
     )
 
 
@@ -179,6 +181,13 @@ def app_shell(*children: rx.Component) -> rx.Component:
             class_name="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[240px_1fr] overflow-hidden",
         ),
         _bottom_nav(),
+        ds.command_palette(
+            open=UIState.palette_open,
+            commands=UIState.palette_commands,
+            on_open=UIState.open_palette,
+            on_close=UIState.close_palette,
+            on_select=UIState.execute_command,
+        ),
         class_name=rx.color_mode_cond(
             light="fyoa-shell cds--g10 flex flex-col h-dvh",
             dark="fyoa-shell cds--g100 flex flex-col h-dvh",

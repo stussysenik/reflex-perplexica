@@ -14,6 +14,7 @@ from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.worker import Worker
 
 from reflex_perplexica.config import get_settings
+from reflex_perplexica.observability import init_tracing
 from reflex_perplexica.workflows import activities as act
 from reflex_perplexica.workflows.research import ResearchWorkflow
 
@@ -41,6 +42,7 @@ async def connect() -> Client:
 
 async def main() -> None:
     settings = get_settings()
+    init_tracing(settings)
     client = await connect()
     worker = Worker(
         client,

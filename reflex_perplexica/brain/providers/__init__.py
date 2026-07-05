@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-from reflex_perplexica.brain.providers import scrape, searxng, widgets
+from reflex_perplexica.brain.providers import scrape, searxng, uploads, widgets
 
-__all__ = ["scrape", "searxng", "widgets"]
+__all__ = ["scrape", "searxng", "uploads", "widgets"]

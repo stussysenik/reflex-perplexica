@@ -26,6 +26,7 @@ export interface FileUploaderProps extends VariantProps<typeof fileUploaderVaria
   files: UploadFile[];
   accept?: string;
   disabled?: boolean;
+  chatId?: string;
   onSelect?: (fileNames: string[]) => void;
   onRemove?: (name: string) => void;
   className?: string;
@@ -42,6 +43,7 @@ export function FileUploader({
   files,
   accept = ".pdf,.docx,.txt",
   disabled = false,
+  chatId,
   onSelect,
   onRemove,
   state = "idle",
@@ -56,9 +58,27 @@ export function FileUploader({
           accept={accept}
           disabled={disabled}
           className="rxp-uploader__input"
-          onChange={(e) =>
-            onSelect?.(Array.from(e.target.files ?? []).map((f) => f.name))
-          }
+          onChange={async (e) => {
+            const selectedFiles = Array.from(e.target.files ?? []);
+            if (onSelect) {
+              onSelect(selectedFiles.map((f) => f.name));
+            }
+            if (chatId) {
+              const uploadPromises = selectedFiles.map(async (file) => {
+                const formData = new FormData();
+                formData.append("file", file);
+                try {
+                  await fetch(`/api/upload/${chatId}`, {
+                    method: "POST",
+                    body: formData,
+                  });
+                } catch (err) {
+                  console.error("File upload error:", err);
+                }
+              });
+              await Promise.all(uploadPromises);
+            }
+          }}
         />
         <span>Attach files</span>
       </label>

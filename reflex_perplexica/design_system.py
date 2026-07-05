@@ -165,6 +165,7 @@ class FileUploader(_Carbon):
     accept: rx.Var[str]
     disabled: rx.Var[bool]
     state: rx.Var[str]  # idle | busy
+    chat_id: rx.Var[str]
 
     on_select: rx.EventHandler[lambda names: [names]]
     on_remove: rx.EventHandler[lambda name: [name]]
@@ -182,6 +183,25 @@ class ModeSelector(_Carbon):
     on_select: rx.EventHandler[lambda mode: [mode]]
 
 
+class CommandPalette(_Carbon):
+    """Global ⌘K command palette (design-system `CommandPalette`).
+
+    Registers its own Cmd/Ctrl-K listener, so mounting it in the shell is the
+    whole integration.
+    """
+
+    tag = "CommandPalette"
+
+    open: rx.Var[bool]
+    commands: rx.Var[list[dict]]  # {id, label, hint?, group?}
+    placeholder: rx.Var[str]
+    size: rx.Var[str]  # md | lg
+
+    on_open: rx.EventHandler[lambda: []]
+    on_close: rx.EventHandler[lambda: []]
+    on_select: rx.EventHandler[lambda command_id: [command_id]]
+
+
 button = Button.create
 text_input = TextInput.create
 tag = Tag.create
@@ -195,3 +215,4 @@ suggestion_chips = SuggestionChips.create
 widget_card = WidgetCard.create
 file_uploader = FileUploader.create
 mode_selector = ModeSelector.create
+command_palette = CommandPalette.create

@@ -24,6 +24,13 @@ export { FileUploader, fileUploaderVariants } from "./components/FileUploader.js
 export type { FileUploaderProps, UploadFile, UploadFileStatus } from "./components/FileUploader.js";
 export { ModeSelector, modeSelectorVariants } from "./components/ModeSelector.js";
 export type { ModeSelectorProps, ModeOption } from "./components/ModeSelector.js";
+export {
+  CommandPalette,
+  commandPaletteVariants,
+  filterCommands,
+  cycleIndex,
+} from "./components/CommandPalette.js";
+export type { CommandPaletteProps, CommandItem } from "./components/CommandPalette.js";
 export { cn } from "./lib/cn.js";
 
 export { searchModeMachine, ITERATION_BUDGET } from "./machines/searchMode.js";

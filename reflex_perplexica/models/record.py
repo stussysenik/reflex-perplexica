@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from reflex_perplexica.models.blocks import Block, SourceBlock
 
@@ -42,6 +42,16 @@ class Message(BaseModel):
     blocks: list[Block] = Field(default_factory=list)  # populated for assistant turns
     sources: list[SourceBlock] = Field(default_factory=list)
     created_at: datetime | None = None
+
+    @computed_field  # type: ignore[prop-decorator]  # serialized for the client: copy/TTS read it off the turn
+    @property
+    def text_content(self) -> str:
+        return "".join(b.content for b in self.blocks if b.type == "text")
+
+    @computed_field  # type: ignore[prop-decorator]  # serialized: which [n] markers are clickable
+    @property
+    def source_indices(self) -> list[int]:
+        return [s.index for s in self.sources]
 
 
 class Chat(BaseModel):

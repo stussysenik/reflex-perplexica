@@ -239,7 +239,9 @@ class ResearchWorkflow:
         self._emit(start, EventKind.progress, Stage.answer, step="answering")
         result = await workflow.execute_activity(
             act.synthesize,
-            act.SynthesizeRequest(query=classification.standalone_query, sources=gathered),
+            act.SynthesizeRequest(
+                query=classification.standalone_query, sources=gathered, mode=req.mode
+            ),
             start_to_close_timeout=_SLOW,
             retry_policy=_RETRY,
         )

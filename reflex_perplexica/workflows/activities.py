@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from temporalio import activity
 
 from reflex_perplexica.brain.graph.synthesis import synthesize as run_synthesis
-from reflex_perplexica.brain.llm import embed_query, ensure_dspy
+from reflex_perplexica.brain.llm import embed_query, ensure_dspy, forward_in_lane, lane_for_mode
 from reflex_perplexica.brain.programs import get_classifier, get_planner, get_suggester
 from reflex_perplexica.brain.providers import scrape as scrape_provider
 from reflex_perplexica.brain.providers import searxng, widgets
@@ -30,6 +30,16 @@ from reflex_perplexica.models.blocks import (
 )
 from reflex_perplexica.models.classify import Classification, Plan
 from reflex_perplexica.models.record import Message, Role
+from reflex_perplexica.observability import traced
+
+
+def _trace_ids() -> dict[str, str]:
+    """Workflow/run correlation tags; empty outside an activity (direct test calls)."""
+    try:
+        info = activity.info()
+        return {"workflow_id": info.workflow_id or "", "run_id": info.workflow_run_id or ""}
+    except Exception:
+        return {}
 
 
 # ── activity payload wrappers (Temporal args are single values) ──────────────
@@ -62,6 +72,7 @@ class WidgetRequest(BaseModel):
 class SynthesizeRequest(BaseModel):
     query: str
     sources: list[SearchResult]
+    mode: str = "balanced"
 
 
 class SuggestRequest(BaseModel):
@@ -87,33 +98,40 @@ class Blocks(BaseModel):
 @activity.defn
 async def classify(query: str, chat_context: str = "") -> Classification:
     ensure_dspy()
-    return await asyncio.to_thread(get_classifier().forward, query, chat_context)
+    with traced("classify", **_trace_ids()):
+        return await asyncio.to_thread(
+            forward_in_lane, "instant", get_classifier().forward, query, chat_context
+        )
 
 
 @activity.defn
 async def plan(req: PlanRequest) -> Plan:
     ensure_dspy()
-    return await asyncio.to_thread(
-        get_planner().forward, req.query, req.gathered, req.iteration, req.available_actions
-    )
+    with traced("plan", **_trace_ids()):
+        return await asyncio.to_thread(
+            get_planner().forward, req.query, req.gathered, req.iteration, req.available_actions
+        )
 
 
 @activity.defn
 async def web_search(req: SearchRequest) -> Results:
-    return Results(results=await searxng.search(req.query, req.variant))
+    with traced("web_search", **_trace_ids()):
+        return Results(results=await searxng.search(req.query, req.variant))
 
 
 @activity.defn
 async def scrape_url(req: ScrapeRequest) -> Results:
-    doc = await scrape_provider.scrape(req.url)
+    with traced("scrape_url", **_trace_ids()):
+        doc = await scrape_provider.scrape(req.url)
     snippet = doc.text[:500]
     return Results(results=[SearchResult(title=doc.title or req.url, url=req.url, snippet=snippet)])
 
 
 @activity.defn
 async def uploads_search(req: UploadsSearchRequest) -> Results:
-    embedding = await embed_query(req.query)
-    chunks = await uploads_repo.knn_search(req.chat_id, embedding, k=5)
+    with traced("uploads_search", **_trace_ids()):
+        embedding = await embed_query(req.query)
+        chunks = await uploads_repo.knn_search(req.chat_id, embedding, k=5)
     return Results(
         results=[
             SearchResult(
@@ -129,7 +147,8 @@ async def uploads_search(req: UploadsSearchRequest) -> Results:
 
 @activity.defn
 async def widget(req: WidgetRequest) -> WidgetBlock | None:
-    return await widgets.fetch_widget(req.kind, req.query)
+    with traced("widget", **_trace_ids()):
+        return await widgets.fetch_widget(req.kind, req.query)
 
 
 @activity.defn
@@ -139,14 +158,20 @@ async def synthesize(req: SynthesizeRequest) -> Blocks:
         SourceBlock(index=i + 1, title=r.title, url=r.url, snippet=r.snippet)
         for i, r in enumerate(req.sources)
     ]
-    blocks = await asyncio.to_thread(run_synthesis, req.query, sources)
+    with traced("synthesize", **_trace_ids()):
+        blocks = await asyncio.to_thread(
+            forward_in_lane, lane_for_mode(req.mode), run_synthesis, req.query, sources
+        )
     return Blocks(blocks=blocks)
 
 
 @activity.defn
 async def suggest(req: SuggestRequest) -> SuggestionBlock | None:
     ensure_dspy()
-    questions = await asyncio.to_thread(get_suggester().forward, req.query, req.answer)
+    with traced("suggest", **_trace_ids()):
+        questions = await asyncio.to_thread(
+            forward_in_lane, "instant", get_suggester().forward, req.query, req.answer
+        )
     return SuggestionBlock(questions=questions) if questions else None
 
 

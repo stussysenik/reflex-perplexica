@@ -1,20 +1,13 @@
-"""Settings — Appearance, Search defaults, and per-mode budgets.
-
-Matches the reference's user-configurable surface (theme + default mode + per-mode
-iteration/time budget); no model/provider picker (that stays server-side). Per-mode
-budgets are shown read-only here and become backend-persisted in the data slice.
-"""
+"""Settings — Appearance, Search defaults, and per-mode budgets (task 8.2)."""
 
 from __future__ import annotations
 
 import reflex as rx
-from reflex.style import set_color_mode
 
 from reflex_perplexica import design_system as ds
 from reflex_perplexica.components.shell import app_shell
 from reflex_perplexica.states.search import MODES, SearchState
-
-_ITERATIONS = {"speed": 2, "balanced": 8, "quality": 25}
+from reflex_perplexica.states.settings import SettingsState
 
 
 def _section(title: str, description: str, *body: rx.Component) -> rx.Component:
@@ -54,8 +47,8 @@ def _appearance() -> rx.Component:
         "Choose how FYOA looks.",
         _segmented(
             [("system", "System"), ("light", "Light"), ("dark", "Dark")],
-            rx.color_mode,
-            set_color_mode,
+            SettingsState.theme,
+            SettingsState.change_theme,
         ),
     )
 
@@ -72,26 +65,111 @@ def _search_defaults() -> rx.Component:
     )
 
 
-def _mode_budgets() -> rx.Component:
-    def row(m: dict[str, str]) -> rx.Component:
-        return rx.box(
-            rx.box(
-                rx.text(m["label"], class_name="text-sm font-medium"),
-                rx.text(m["hint"], class_name="text-xs", color="var(--text-muted)"),
+def _mode_row(
+    label: str,
+    max_iter_var: rx.Var[int],
+    set_iter_action,
+    budget_var: rx.Var[int],
+    set_budget_action,
+    save_action,
+    reset_action,
+) -> rx.Component:
+    return rx.box(
+        rx.box(
+            rx.text(label, class_name="text-sm font-semibold"),
+            rx.text(
+                f"Edit resource caps for {label} searches.",
+                class_name="text-xs text-[var(--text-muted)]",
             ),
-            rx.box(
-                ds.tag(f"{_ITERATIONS[m['id']]} iterations", variant="info", size="sm"),
-                ds.tag(m["eta"], variant="neutral", size="sm"),
-                class_name="flex items-center gap-2",
+            class_name="mb-3",
+        ),
+        rx.flex(
+            rx.hstack(
+                rx.box(
+                    rx.text(
+                        "Max Iterations",
+                        class_name="text-[10px] font-medium text-[var(--text-muted)] mb-1",
+                    ),
+                    rx.input(
+                        value=max_iter_var.to(str),
+                        on_change=set_iter_action,
+                        type="number",
+                        size="1",
+                        class_name="w-24 border border-[var(--border-default)] rounded-md px-2",
+                    ),
+                ),
+                rx.box(
+                    rx.text(
+                        "Time Budget (ms)",
+                        class_name="text-[10px] font-medium text-[var(--text-muted)] mb-1",
+                    ),
+                    rx.input(
+                        value=budget_var.to(str),
+                        on_change=set_budget_action,
+                        type="number",
+                        size="1",
+                        class_name="w-32 border border-[var(--border-default)] rounded-md px-2",
+                    ),
+                ),
+                spacing="3",
             ),
-            class_name="flex items-center justify-between py-3",
-            border_bottom="1px solid var(--border-default)",
-        )
+            rx.hstack(
+                rx.button(
+                    "Save",
+                    on_click=save_action,
+                    size="1",
+                    variant="classic",
+                    class_name="cursor-pointer",
+                ),
+                rx.button(
+                    "Reset",
+                    on_click=reset_action,
+                    size="1",
+                    variant="outline",
+                    class_name="cursor-pointer",
+                ),
+                spacing="2",
+                align="end",
+            ),
+            class_name="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-[var(--surface-whisper)] p-3 rounded-lg border border-[var(--border-default)]",
+        ),
+        class_name="py-4 border-b border-[var(--border-default)] last:border-b-0",
+    )
 
+
+def _mode_budgets() -> rx.Component:
     return _section(
-        "Search modes",
-        "Iteration cap and soft time budget for each optimization mode.",
-        rx.box(*[row(m) for m in MODES]),
+        "Search budgets",
+        "Configure maximum iterations and soft milliseconds limit for each search tier.",
+        rx.box(
+            _mode_row(
+                "Speed Mode",
+                SettingsState.speed_max_iterations,
+                SettingsState.set_speed_iter,
+                SettingsState.speed_time_budget_ms,
+                SettingsState.set_speed_budget,
+                SettingsState.save_mode("speed"),
+                SettingsState.reset_mode("speed"),
+            ),
+            _mode_row(
+                "Balanced Mode",
+                SettingsState.balanced_max_iterations,
+                SettingsState.set_balanced_iter,
+                SettingsState.balanced_time_budget_ms,
+                SettingsState.set_balanced_budget,
+                SettingsState.save_mode("balanced"),
+                SettingsState.reset_mode("balanced"),
+            ),
+            _mode_row(
+                "Quality Mode",
+                SettingsState.quality_max_iterations,
+                SettingsState.set_quality_iter,
+                SettingsState.quality_time_budget_ms,
+                SettingsState.set_quality_budget,
+                SettingsState.save_mode("quality"),
+                SettingsState.reset_mode("quality"),
+            ),
+        ),
     )
 
 
