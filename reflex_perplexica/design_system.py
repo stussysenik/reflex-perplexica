@@ -24,8 +24,10 @@ class _Carbon(rx.Component):
     is_default = False
 
     def add_imports(self) -> dict[str, str]:
-        # Empty key => bare side-effect CSS import of Carbon's compiled tokens.
-        return {"": "@carbon/styles/css/styles.css"}
+        # Side-effect CSS import. The wrapper puts Carbon in the `components`
+        # cascade layer — its unlayered HTML5 reset would otherwise beat every
+        # layered Tailwind utility (e.g. `lg:hidden` on <nav>).
+        return {"": "@reflex-perplexica/design-system/carbon.css"}
 
 
 class Button(_Carbon):
@@ -54,6 +56,7 @@ class TextInput(_Carbon):
     size: rx.Var[str]  # sm | md | lg (default lg)
 
     on_change: rx.EventHandler[lambda e: [e.target.value]]
+    on_submit: rx.EventHandler[lambda: []]  # Enter in the single-line input
 
 
 class Tag(_Carbon):

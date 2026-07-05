@@ -1,0 +1,6 @@
+/* Carbon inside the `components` cascade layer: its classic HTML5 reset
+ * (`nav { display: block }` etc.) is unlayered upstream and would otherwise
+ * beat every layered Tailwind utility (layered rules lose to unlayered ones).
+ * Layer order (theme, base, components, utilities) is declared by the app's
+ * tailwind root stylesheet, so utilities override Carbon as intended. */
+@import "@carbon/styles/css/styles.css" layer(components);

@@ -69,14 +69,21 @@ def composer(
                 class_name="mb-3",
             ),
         ),
-        ds.text_input(
-            id="composer-input",
-            label_text="Search query",
-            hide_label=True,
-            placeholder=placeholder,
-            value=SearchState.query,
-            on_change=SearchState.set_query,
-            size="lg",
+        # debounce_input keeps typing client-side and syncs state at the debounce
+        # boundary — a bare controlled input drops keystrokes whenever the
+        # websocket round-trip is slower than the typing cadence.
+        rx.debounce_input(
+            ds.text_input(
+                id="composer-input",
+                label_text="Search query",
+                hide_label=True,
+                placeholder=placeholder,
+                value=SearchState.query,
+                on_change=SearchState.set_query,
+                on_submit=submit_action,
+                size="lg",
+            ),
+            debounce_timeout=100,
         ),
         rx.box(
             _mode_selector(),

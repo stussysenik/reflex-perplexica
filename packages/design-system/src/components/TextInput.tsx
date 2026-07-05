@@ -25,16 +25,24 @@ export interface TextInputProps extends VariantProps<typeof textInputVariants> {
   hideLabel?: boolean;
   className?: string;
   onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Fired on Enter — a single-line input's Enter means submit. */
+  onSubmit?: () => void;
 }
 
 export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
-  function TextInput({ size = "lg", className, hideLabel, ...props }, ref) {
+  function TextInput({ size = "lg", className, hideLabel, onSubmit, ...props }, ref) {
     return (
       <CarbonTextInput
         ref={ref}
         size={size ?? "lg"}
         hideLabel={hideLabel}
         className={cn(textInputVariants({ size }), className)}
+        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+          if (e.key === "Enter" && onSubmit) {
+            e.preventDefault();
+            onSubmit();
+          }
+        }}
         {...props}
       />
     );
