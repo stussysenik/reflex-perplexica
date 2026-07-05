@@ -1,0 +1,156 @@
+# Coolify variant of the production stack. Same services as docker-compose.yml,
+# but the edge Caddy is demoted to an INTERNAL plain-HTTP router: Coolify's
+# managed Traefik owns the host's 80/443 and TLS, and proxies to caddy:80.
+# → In the Coolify UI, set the app's FQDN on the `caddy` service, port 80.
+#   Set all secrets (LLM_API_KEY, FYOA_GATE_PASSWORD, SURREAL_PASS,
+#   TEMPORAL_DB_PASSWORD, SEARXNG_SECRET, APP_DOMAIN) in Coolify's env UI —
+#   never in this repo. No service binds host 80/443 here; only Traefik does.
+
+name: reflex-perplexica
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  image: reflex-perplexica
+  restart: unless-stopped
+  # The base compose fed app secrets via `env_file: .env`; here they come from
+  # Coolify's env UI, passed explicitly so the container env is deterministic
+  # (the app is pydantic-settings — LLM_API_KEY is required or bring-up fails).
+  environment:
+    SURREAL_URL: ws://surrealdb:8000/rpc
+    TEMPORAL_HOST: temporal:7233
+    SEARXNG_URL: http://searxng:8080
+    # LLM provider (OpenAI-compatible). LLM_API_KEY is the one hard requirement.
+    LLM_API_KEY: ${LLM_API_KEY:?set LLM_API_KEY in Coolify env}
+    LLM_BASE_URL: ${LLM_BASE_URL:-https://api.cerebras.ai/v1}
+    LLM_MODEL: ${LLM_MODEL:-gemma-4-31b}
+    EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+    EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nvidia/nv-embedqa-e5-v5}
+    # Instant lane (optional; enabled only when CEREBRAS_API_KEY is set).
+    CEREBRAS_API_KEY: ${CEREBRAS_API_KEY:-}
+    # SurrealDB creds must match the surrealdb service below.
+    SURREAL_USER: ${SURREAL_USER:-root}
+    SURREAL_PASS: ${SURREAL_PASS:?set SURREAL_PASS in Coolify env}
+    # Access gate: set FYOA_GATE_PASSWORD in Coolify's env UI to password-protect
+    # every route. Unset/empty ⇒ gate disabled (open app).
+    FYOA_GATE_PASSWORD: ${FYOA_GATE_PASSWORD:-}
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    # No host 80/443 bindings — Coolify's Traefik owns the host edge and proxies
+    # to this container over the Docker network. `expose` keeps :80 internal-only.
+    expose:
+      - "80"
+    volumes:
+      - ./Caddyfile.coolify:/etc/caddy/Caddyfile:ro
+      - frontend-static:/srv:ro
+    depends_on:
+      - web
+    mem_limit: 256m
+
+  web:
+    <<: *app
+    # Publish the baked static export into Caddy's docroot, then serve the backend.
+    command: sh -c "rm -rf /srv/* && cp -r /app/.web/build/client/. /srv/ && exec reflex run --env prod --backend-only"
+    volumes:
+      - frontend-static:/srv
+    depends_on:
+      surrealdb:
+        condition: service_healthy
+      temporal:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 1536m
+
+  worker:
+    <<: *app
+    command: python -m reflex_perplexica.workflows.worker
+    depends_on:
+      surrealdb:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+      searxng:
+        condition: service_started
+    mem_limit: 2048m
+
+  surrealdb:
+    image: surrealdb/surrealdb:v2.1.4
+    restart: unless-stopped
+    # The image is distroless/non-root; the named volume is root-owned, so run as
+    # root or RocksDB fails with PermissionDenied on first start.
+    user: root
+    command: [start, --log, info, rocksdb:/data/database.db]
+    environment:
+      SURREAL_USER: ${SURREAL_USER:-root}
+      SURREAL_PASS: ${SURREAL_PASS:?set SURREAL_PASS in Coolify env}
+    volumes:
+      - surrealdb-data:/data
+    healthcheck:
+      # The image is distroless; the surreal binary self-checks readiness.
+      test: ["CMD", "/surreal", "is-ready", "--endpoint", "http://localhost:8000"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1024m
+
+  temporal-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: ${TEMPORAL_DB_PASSWORD:?set TEMPORAL_DB_PASSWORD in Coolify env}
+      POSTGRES_DB: temporal
+    volumes:
+      - temporal-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    restart: unless-stopped
+    depends_on:
+      temporal-postgres:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:?set TEMPORAL_DB_PASSWORD in Coolify env}
+      POSTGRES_SEEDS: temporal-postgres
+    healthcheck:
+      test: ["CMD", "tctl", "--address", "temporal:7233", "cluster", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1024m
+
+  searxng:
+    # NB: searxng's registry prunes old dated tags — re-pin when pulls 404.
+    image: searxng/searxng:2026.7.2-67973783d
+    restart: unless-stopped
+    volumes:
+      - ./searxng:/etc/searxng:ro
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      # Overrides the committed dev secret_key in settings.yml.
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET in Coolify env}
+    mem_limit: 512m
+
+volumes:
+  frontend-static:
+  surrealdb-data:
+  temporal-postgres-data:

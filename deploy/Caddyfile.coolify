@@ -1,0 +1,25 @@
+# Coolify variant of the Caddyfile. Coolify's managed Traefik owns the host edge
+# (ports 80/443) and terminates Let's Encrypt TLS, then proxies to this Caddy on
+# plain HTTP :80. Caddy keeps its dual role — serve the static client export and
+# proxy the Reflex backend — but does NO TLS itself, so exactly one proxy binds
+# the host's 80/443 (Traefik). Compare deploy/Caddyfile (bare-compose, auto-TLS).
+:80
+
+encode zstd gzip
+
+# Reflex backend surface: event websocket, uploads, health probes, and the
+# app's FastAPI routes (/api/*). Everything else is the exported static client.
+@backend path /_event/* /_upload /_upload/* /ping /_health /api/*
+handle @backend {
+	reverse_proxy web:8001
+}
+
+handle {
+	root * /srv
+	# 404.html is the Reflex SPA fallback — dynamic routes (/c/<id>, /s/<slug>)
+	# resolve client-side after it loads.
+	try_files {path} {path}/ /404.html
+	file_server {
+		precompressed gzip
+	}
+}

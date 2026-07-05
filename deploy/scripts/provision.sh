@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # Idempotent Hetzner provisioning: server (cx32, ubuntu-24.04, fsn1) + firewall
-# (inbound 22/80/443 only), docker installed via cloud-init. Requires the hcloud
-# CLI and HETZNER_PERPLEXICA_KEY in the environment (source .env.local first —
-# the token is never committed and never printed).
+# (inbound 22/80/443 + 8000 for the Coolify dashboard), docker via cloud-init.
+# Requires the hcloud CLI and a perplexica-project token in the environment
+# (source .env.local first): HETZNER_PERPLEXICA_PRODUCTION for production, or
+# HETZNER_PERPLEXICA_KEY for staging. The token is never committed or printed.
 set -euo pipefail
 
 SERVER_NAME="${SERVER_NAME:-reflex-perplexica}"
 FIREWALL_NAME="${FIREWALL_NAME:-reflex-perplexica}"
-SERVER_TYPE="cx32"
+SERVER_TYPE="${SERVER_TYPE:-cx33}"  # cx32 retired; cx33 = 4 vCPU / 8 GB Intel-shared successor
 IMAGE="ubuntu-24.04"
 LOCATION="fsn1"
 
-if [[ -z "${HETZNER_PERPLEXICA_KEY:-}" ]]; then
-  echo "error: HETZNER_PERPLEXICA_KEY is not set. Source it from .env.local, e.g." >&2
+# Prefer the production token; fall back to the staging token. Both live in the
+# perplexica Hetzner project family — never the byoa token.
+PERPLEXICA_TOKEN="${HETZNER_PERPLEXICA_PRODUCTION:-${HETZNER_PERPLEXICA_KEY:-}}"
+if [[ -z "$PERPLEXICA_TOKEN" ]]; then
+  echo "error: no perplexica token set. Source .env.local first, e.g." >&2
   echo "  set -a; . .env.local; set +a; deploy/scripts/provision.sh" >&2
+  echo "  (needs HETZNER_PERPLEXICA_PRODUCTION or HETZNER_PERPLEXICA_KEY)" >&2
   exit 1
 fi
 if ! command -v hcloud >/dev/null 2>&1; then
@@ -21,7 +26,7 @@ if ! command -v hcloud >/dev/null 2>&1; then
   exit 1
 fi
 
-export HCLOUD_TOKEN="$HETZNER_PERPLEXICA_KEY"
+export HCLOUD_TOKEN="$PERPLEXICA_TOKEN"
 
 if hcloud firewall describe "$FIREWALL_NAME" >/dev/null 2>&1; then
   echo "firewall $FIREWALL_NAME exists"
@@ -31,6 +36,7 @@ else
   hcloud firewall add-rule "$FIREWALL_NAME" --direction in --protocol tcp --port 80 --source-ips 0.0.0.0/0 --source-ips ::/0 --description http
   hcloud firewall add-rule "$FIREWALL_NAME" --direction in --protocol tcp --port 443 --source-ips 0.0.0.0/0 --source-ips ::/0 --description https
   hcloud firewall add-rule "$FIREWALL_NAME" --direction in --protocol udp --port 443 --source-ips 0.0.0.0/0 --source-ips ::/0 --description http3
+  hcloud firewall add-rule "$FIREWALL_NAME" --direction in --protocol tcp --port 8000 --source-ips 0.0.0.0/0 --source-ips ::/0 --description coolify-dashboard
 fi
 
 # Attach every SSH key in the project; without one Hetzner emails a root password.
