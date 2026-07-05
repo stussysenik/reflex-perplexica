@@ -87,6 +87,132 @@
   }
 }
 
+/* ── Access gate / login (D2) — a designed full-viewport front door ──────────
+ * The card enters with the shared recipe (opacity + blur + rise, staggered),
+ * shakes on a wrong password, and fades/blurs out on success before redirect.
+ * All motion sits behind prefers-reduced-motion. */
+/* Self-contained tokens: the login page mounts no Carbon component, so the
+ * shell's --cds-*-derived aliases are unavailable here. Values mirror Carbon
+ * g10/g100 so the front door matches the app in both themes. */
+.fyoa-login {
+  --login-bg: #ffffff;
+  --login-fg: #161616;
+  --login-muted: #525252;
+  --login-field: #f4f4f4;
+  --login-border: #e0e0e0;
+  --login-placeholder: #8d8d8d;
+  --login-accent: #0f62fe;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem calc(2rem + env(safe-area-inset-bottom));
+  background: var(--login-bg);
+  color: var(--login-fg);
+}
+.fyoa-login.cds--g100 {
+  --login-bg: #161616;
+  --login-fg: #f4f4f4;
+  --login-muted: #a8a8a8;
+  --login-field: #262626;
+  --login-border: #393939;
+  --login-placeholder: #6f6f6f;
+  --login-accent: #4589ff;
+}
+.fyoa-login__card {
+  width: 100%;
+  max-width: 21rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.75rem;
+  text-align: center;
+}
+.fyoa-login__wordmark {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--login-fg);
+}
+.fyoa-login__hint {
+  font-size: 0.875rem;
+  color: var(--login-muted);
+  margin-top: 0.5rem;
+}
+.fyoa-login__input {
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  font: inherit;
+  color: var(--login-fg);
+  background: var(--login-field);
+  border: 1px solid var(--login-border);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.fyoa-login__input::placeholder {
+  color: var(--login-placeholder);
+}
+.fyoa-login__input:focus {
+  border-color: var(--login-accent);
+  box-shadow: 0 0 0 1px var(--login-accent);
+}
+.fyoa-login__submit {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--login-accent);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+.fyoa-login__submit:hover {
+  opacity: 0.88;
+}
+.fyoa-login__error {
+  min-height: 1.25rem;
+  font-size: 0.8125rem;
+  color: #da1e28;
+}
+@keyframes fyoa-login-enter {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+@keyframes fyoa-login-exit {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes fyoa-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+.fyoa-login__card[data-exiting="true"] {
+  animation: fyoa-login-exit 180ms ease forwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fyoa-login__card > * {
+    animation: fyoa-login-enter 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+    animation-delay: var(--fyoa-enter-delay, 0ms);
+  }
+  .fyoa-login__card[data-shake="true"] {
+    animation: fyoa-shake 300ms ease;
+  }
+}
+
 /* ⌘K command palette (design-system `CommandPalette`) — themed via the shell's
  * semantic tokens so it re-resolves for dark mode like everything else. */
 .rxp-palette {

@@ -27,6 +27,10 @@ On the host (repo at `/opt/reflex-perplexica`):
 cp deploy/.env.example deploy/.env    # fill in APP_DOMAIN, LLM_API_KEY, secrets
 ```
 
+Set `FYOA_GATE_PASSWORD` to put the whole app behind a single shared password
+(the `/login` gate); leave it empty to run open. Rotating it immediately signs
+out every existing session (tokens are derived from the password, not stored).
+
 ## 4. Up
 
 ```sh

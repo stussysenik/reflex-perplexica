@@ -26,6 +26,17 @@ from reflex_perplexica.models.record import (
 from reflex_perplexica.states.uploads import UploadsState
 
 
+def turn_workflow_id(chat_id: str, user_message_id: str, attempt: int) -> str:
+    """Per-turn, per-attempt Temporal workflow ID.
+
+    Distinct triggering user messages get distinct IDs, so a follow-up starts a
+    fresh workflow instead of re-reading the previous (completed) one; regeneration
+    keeps the message ID and bumps only the ``a{attempt}`` suffix. A mid-turn page
+    refresh recomputes the same ID and reattaches to the running workflow.
+    """
+    return f"research-{chat_id}-{user_message_id}-a{attempt}"
+
+
 class ChatState(rx.State):
     """The research session state. Handles workflow query polling and turn actions."""
 
@@ -38,6 +49,8 @@ class ChatState(rx.State):
 
     # Active Turn Streaming state
     streaming: bool = False
+    attempt: int = 0  # regeneration counter for the current turn's workflow ID
+    _active_workflow_id: str = ""  # backing var: the turn's Temporal handle, for Stop
     active_blocks: list[dict[str, Any]] = []  # noqa: RUF012
     active_sources: list[dict[str, Any]] = []  # noqa: RUF012
     active_suggestions: list[str] = []  # noqa: RUF012
@@ -89,6 +102,7 @@ class ChatState(rx.State):
         self.progress_eta = ""
         self.active_error = ""
         self.streaming = False
+        self.attempt = 0
 
         chat = await chats_repo.get_chat(chat_id)
         if not chat:
@@ -103,8 +117,15 @@ class ChatState(rx.State):
         uploads_state = await self.get_state(UploadsState)
         await uploads_state._load_uploads(chat_id)
 
-        # If last turn is from User and there is no Assistant reply yet, start workflow
+        # If last turn is from User and there is no Assistant reply yet, start
+        # research — but never for an ungated visitor (require_gate will redirect
+        # them; this stops a direct /c/<id> hit from burning LLM tokens first).
         if chat.messages and chat.messages[-1].role == Role.user:
+            from reflex_perplexica.states.auth import AuthState
+
+            auth = await self.get_state(AuthState)
+            if not auth.verified:
+                return None
             return ChatState.poll_workflow
         return None
 
@@ -125,9 +146,31 @@ class ChatState(rx.State):
             return
 
         chat_id = self.active_chat_id
-        workflow_id = f"research-{chat_id}"
         run_wf = False
         mode_config: ModeConfig | None = None  # known only when we start the workflow
+
+        # The last user message + attempt counter identify this turn's workflow.
+        # Fetched up front so the ID is per-turn (follow-ups start fresh; refresh
+        # mid-turn reattaches) rather than the old collision-prone research-{chat_id}.
+        chat = await chats_repo.get_chat(chat_id)
+        if not chat or not chat.messages:
+            async with self:
+                self.active_error = "Conversation not found or query missing."
+                self.progress_state = "error"
+                self.streaming = False
+            return
+
+        last_msg = next((m for m in reversed(chat.messages) if m.role == Role.user), None)
+        if not last_msg:
+            async with self:
+                self.active_error = "No user query found."
+                self.progress_state = "error"
+                self.streaming = False
+            return
+
+        workflow_id = turn_workflow_id(chat_id, last_msg.id, self.attempt)
+        async with self:
+            self._active_workflow_id = workflow_id
 
         # Verify if workflow is already registered
         try:
@@ -146,23 +189,6 @@ class ChatState(rx.State):
                 self.active_suggestions = []
                 self.active_widgets = []
                 self.progress_steps = []
-
-            # Retrieve chat record
-            chat = await chats_repo.get_chat(chat_id)
-            if not chat or not chat.messages:
-                async with self:
-                    self.active_error = "Conversation not found or query missing."
-                    self.progress_state = "error"
-                    self.streaming = False
-                return
-
-            last_msg = next((m for m in reversed(chat.messages) if m.role == Role.user), None)
-            if not last_msg:
-                async with self:
-                    self.active_error = "No user query found."
-                    self.progress_state = "error"
-                    self.streaming = False
-                return
 
             # Resolve mode budget config
             try:
@@ -285,6 +311,10 @@ class ChatState(rx.State):
         if not query_text or self.streaming:
             return None
 
+        # New turn → fresh attempt counter (the new message ID already makes the
+        # workflow ID distinct; this keeps the suffix at a0 for the first run).
+        self.attempt = 0
+
         # Add user query message
         await chats_repo.add_message(self.active_chat_id, Message(role=Role.user, query=query_text))
         chat = await chats_repo.get_chat(self.active_chat_id)
@@ -293,6 +323,41 @@ class ChatState(rx.State):
             self.messages = [m.model_dump() for m in chat.messages]
 
         # Trigger Temporal loop for follow-up turn by returning EventSpec
+        return ChatState.poll_workflow
+
+    @rx.event
+    async def stop_generation(self) -> None:
+        """Signal the running research workflow to stop, keeping partial output.
+
+        Optimistically flips ``streaming`` off (gating further sends and breaking
+        the poll loop); the workflow finishes early through its normal completion
+        path and persists whatever it has.
+        """
+        if not self.streaming or not self._active_workflow_id:
+            return
+        from reflex_perplexica.workflows.research import ResearchWorkflow
+        from reflex_perplexica.workflows.worker import connect
+
+        self.current_step_label = "Stopping…"
+        try:
+            client = await connect()
+            handle = client.get_workflow_handle(self._active_workflow_id)
+            await handle.signal(ResearchWorkflow.stop)
+        except Exception:
+            pass  # optimistic: UI already reflects the stop; workflow completes on its own
+        self.streaming = False
+
+    @rx.event
+    async def regenerate(self) -> Any | None:
+        """Discard the last assistant turn and re-run research as a new attempt."""
+        if self.streaming:
+            return None
+        await chats_repo.remove_last_assistant_message(self.active_chat_id)
+        self.attempt += 1
+        chat = await chats_repo.get_chat(self.active_chat_id)
+        if chat:
+            self._chat = chat
+            self.messages = [m.model_dump() for m in chat.messages]
         return ChatState.poll_workflow
 
     @rx.event

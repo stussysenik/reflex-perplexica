@@ -95,8 +95,46 @@ class CitedText(_Carbon):
     text: rx.Var[str]
     valid_indices: rx.Var[list[int]]
     size: rx.Var[str]  # sm | md
+    streaming: rx.Var[bool]  # word-by-word reveal for the active turn (D3)
 
     on_cite: rx.EventHandler[lambda index: [index]]
+
+
+class IconSwap(_Carbon):
+    """Animated Send↔Stop / Copy↔Check icon swap (design-system `IconSwap`).
+
+    Pass exactly two icons as children; `active` cross-fades to the second.
+    """
+
+    tag = "IconSwap"
+
+    active: rx.Var[bool]
+
+
+class ComposerInput(_Carbon):
+    """Auto-growing multiline composer (design-system `ComposerInput`)."""
+
+    tag = "ComposerInput"
+
+    id: rx.Var[str]
+    value: rx.Var[str]
+    placeholder: rx.Var[str]
+    aria_label: rx.Var[str]
+    disabled: rx.Var[bool]
+    busy: rx.Var[bool]
+    min_rows: rx.Var[int]
+    max_rows: rx.Var[int]
+
+    on_change: rx.EventHandler[lambda e: [e.target.value]]
+    on_submit: rx.EventHandler[lambda: []]
+
+
+class StickToBottom(_Carbon):
+    """Conversation scroll container with user-scroll unlock (design-system `StickToBottom`)."""
+
+    tag = "StickToBottom"
+
+    streaming: rx.Var[bool]
 
 
 class SourceCard(_Carbon):
@@ -211,6 +249,9 @@ tag = Tag.create
 tile = Tile.create
 loading = Loading.create
 cited_text = CitedText.create
+icon_swap = IconSwap.create
+composer_input = ComposerInput.create
+stick_to_bottom = StickToBottom.create
 source_card = SourceCard.create
 progress_timeline = ProgressTimeline.create
 action_bar = ActionBar.create

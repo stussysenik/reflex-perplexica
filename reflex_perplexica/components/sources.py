@@ -14,24 +14,30 @@ def sources_panel(sources: rx.Var[list[dict]]) -> rx.Component:
     # element type.
     sources = rx.Var.create(sources).to(list[dict])
 
-    def render_source(src: rx.Var[dict]) -> rx.Component:
+    def render_source(src: rx.Var[dict], idx: rx.Var[int]) -> rx.Component:
         card_state = rx.cond(
             src["index"] == ChatState.highlighted_source_index,
             "highlighted",
             "default",
         )
-        return ds.source_card(
-            index=src["index"],
-            title=src["title"],
-            url=src["url"],
-            snippet=src["snippet"],
-            state=card_state,
+        # Staggered entrance, capped so later cards don't lag (D7).
+        capped = rx.cond(idx < 6, idx, 5)
+        return rx.box(
+            ds.source_card(
+                index=src["index"],
+                title=src["title"],
+                url=src["url"],
+                snippet=src["snippet"],
+                state=card_state,
+            ),
+            class_name="fyoa-enter fyoa-card-shadow rounded-lg",
+            style={"--fyoa-enter-delay": (capped * 70).to_string() + "ms"},
         )
 
     return rx.cond(
         sources.length() > 0,
         rx.box(
-            rx.heading("Sources", size="3", class_name="font-semibold mb-3"),
+            rx.heading("Sources", size="3", class_name="fyoa-balance font-semibold mb-3"),
             rx.box(
                 rx.foreach(sources, render_source),
                 class_name="flex flex-col gap-3 max-h-[500px] overflow-y-auto pr-1",

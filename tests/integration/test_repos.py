@@ -39,6 +39,26 @@ async def test_chat_crud_and_message_persistence(surreal_db: object) -> None:
     assert loaded.messages[1].sources[0].url == "http://x"
 
 
+async def test_remove_last_assistant_message(surreal_db: object) -> None:
+    chat = await chats.create_chat(title="regen")
+    await chats.add_message(chat.id, Message(role=Role.user, query="q"))
+    await chats.add_message(
+        chat.id, Message(role=Role.assistant, blocks=[TextBlock(content="first")])
+    )
+
+    await chats.remove_last_assistant_message(chat.id)
+
+    loaded = await chats.get_chat(chat.id)
+    assert loaded is not None
+    # Only the user turn remains, ready for a fresh regeneration attempt.
+    assert [m.role for m in loaded.messages] == [Role.user]
+
+    # Idempotent-ish: with no assistant turn left, it is a safe no-op.
+    await chats.remove_last_assistant_message(chat.id)
+    again = await chats.get_chat(chat.id)
+    assert again is not None and len(again.messages) == 1
+
+
 async def test_library_lifecycle_timestamps(surreal_db: object) -> None:
     chat = await chats.create_chat(title="lifecycle")
     await chats.bookmark(chat.id)

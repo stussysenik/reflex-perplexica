@@ -46,11 +46,21 @@ def composer(
     on_submit: rx.EventHandler | None = None,
     show_uploader: bool = False,
     chat_id: rx.Var[str] | str = "",
+    streaming: rx.Var[bool] | bool = False,
+    on_stop: rx.EventHandler | None = None,
 ) -> rx.Component:
-    """Renders the query input composer, optionally incorporating the FileUploader."""
+    """Renders the query input composer, optionally incorporating the FileUploader.
+
+    On the active conversation, `streaming`/`on_stop` turn the send control into an
+    animated Send↔Stop morph: while a turn streams, the button stops it (D5).
+    """
     submit_action = on_submit if on_submit is not None else SearchState.submit
 
-    # Disable button if uploads are in progress
+    # While streaming the send control acts as Stop; otherwise it submits.
+    send_click = rx.cond(streaming, on_stop, submit_action) if on_stop is not None else submit_action
+
+    # Disable button if uploads are in progress (but never while streaming — Stop
+    # must stay clickable).
     is_busy = UploadsState.state == "busy"
 
     return rx.box(
@@ -73,30 +83,35 @@ def composer(
         # boundary — a bare controlled input drops keystrokes whenever the
         # websocket round-trip is slower than the typing cadence.
         rx.debounce_input(
-            ds.text_input(
+            ds.composer_input(
                 id="composer-input",
-                label_text="Search query",
-                hide_label=True,
+                aria_label="Search query",
                 placeholder=placeholder,
                 value=SearchState.query,
                 on_change=SearchState.set_query,
                 on_submit=submit_action,
-                size="lg",
+                min_rows=1,
+                max_rows=8,
             ),
             debounce_timeout=100,
         ),
         rx.box(
             _mode_selector(),
             ds.button(
-                rx.icon("arrow-up", size=18),
+                ds.icon_swap(
+                    rx.icon("arrow-up", size=18),
+                    rx.icon("square", size=18, fill="currentColor"),
+                    active=streaming,
+                ),
                 variant="primary",
                 size="md",
-                on_click=submit_action,
-                disabled=is_busy,
+                on_click=send_click,
+                disabled=rx.cond(streaming, False, is_busy),
+                aria_label=rx.cond(streaming, "Stop generating", "Send query"),
             ),
             class_name="flex items-center justify-between gap-3 mt-3",
         ),
-        class_name="w-full max-w-2xl rounded-2xl p-3",
+        class_name="fyoa-card-shadow w-full max-w-2xl rounded-2xl p-3",
         border="1px solid var(--border-default)",
         background="var(--surface-whisper)",
     )

@@ -11,7 +11,8 @@ import reflex as rx
 from fastapi import FastAPI, File, UploadFile
 
 from reflex_perplexica.observability import init_tracing
-from reflex_perplexica.pages import chat, discover, home, library, settings, shared, showcase
+from reflex_perplexica.pages import chat, discover, home, library, login, settings, shared, showcase
+from reflex_perplexica.states.auth import AuthState
 from reflex_perplexica.states.chat import ChatState
 from reflex_perplexica.states.library import LibraryState
 from reflex_perplexica.states.search import SearchState
@@ -87,11 +88,35 @@ async def _init_tracing_task() -> None:
 app.register_lifespan_task(_init_tracing_task)
 
 # Single registration point — pages carry no @rx.page decorators, so `on_load`
-# here is authoritative (a duplicate registration would silently drop it).
-app.add_page(home, route="/", title="FYOA — Find Your Own Answer", on_load=SearchState.on_load)
-app.add_page(chat, route="/c/[chat_id]", title="Chat · FYOA", on_load=ChatState.on_load)
-app.add_page(discover, route="/discover", title="Discover · FYOA")
-app.add_page(library, route="/library", title="Library · FYOA", on_load=LibraryState.on_load)
-app.add_page(settings, route="/settings", title="Settings · FYOA", on_load=SettingsState.on_load)
-app.add_page(shared, route="/s/[slug]", title="Shared · FYOA")
-app.add_page(showcase, route="/showcase", title="Design system · FYOA")
+# here is authoritative (a duplicate registration would silently drop it). Every
+# product page prepends `AuthState.require_gate`, so an unauthenticated visitor is
+# bounced to /login (preserving the requested path) before the page's own loader.
+app.add_page(
+    home,
+    route="/",
+    title="FYOA — Find Your Own Answer",
+    on_load=[AuthState.require_gate, SearchState.on_load],
+)
+app.add_page(
+    chat,
+    route="/c/[chat_id]",
+    title="Chat · FYOA",
+    on_load=[AuthState.require_gate, ChatState.on_load],
+)
+app.add_page(discover, route="/discover", title="Discover · FYOA", on_load=AuthState.require_gate)
+app.add_page(
+    library,
+    route="/library",
+    title="Library · FYOA",
+    on_load=[AuthState.require_gate, LibraryState.on_load],
+)
+app.add_page(
+    settings,
+    route="/settings",
+    title="Settings · FYOA",
+    on_load=[AuthState.require_gate, SettingsState.on_load],
+)
+app.add_page(shared, route="/s/[slug]", title="Shared · FYOA", on_load=AuthState.require_gate)
+app.add_page(showcase, route="/showcase", title="Design system · FYOA", on_load=AuthState.require_gate)
+# The gate's own door — already-authed visitors skip the form.
+app.add_page(login, route="/login", title="Sign in · FYOA", on_load=AuthState.redirect_if_verified)

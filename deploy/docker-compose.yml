@@ -16,6 +16,9 @@ x-app: &app
     SURREAL_URL: ws://surrealdb:8000/rpc
     TEMPORAL_HOST: temporal:7233
     SEARXNG_URL: http://searxng:8080
+    # Access gate: set FYOA_GATE_PASSWORD in deploy/.env to password-protect every
+    # route. Unset/empty ⇒ gate disabled (open app).
+    FYOA_GATE_PASSWORD: ${FYOA_GATE_PASSWORD:-}
 
 services:
   caddy:

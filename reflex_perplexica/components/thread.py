@@ -27,19 +27,24 @@ def _assistant_message(msg: rx.Var[dict], is_last: rx.Var[bool]) -> rx.Component
     # (persisted turns) and ChatState.active_text (the streaming turn).
     return rx.box(
         rx.box(
-            # Answer content container
+            # Answer content container — enters with the shared recipe (D7).
             rx.box(
                 rx.cond(
                     is_last & ChatState.streaming,
-                    # Rendering the active streaming turn
+                    # Rendering the active streaming turn (word-by-word reveal).
                     rx.box(
-                        blocks_list(ChatState.active_blocks, ChatState.active_source_indices),
+                        blocks_list(
+                            ChatState.active_blocks,
+                            ChatState.active_source_indices,
+                            streaming=True,
+                        ),
                         progress_timeline(),
                         action_bar(
                             msg["id"],
                             msg["query"],
                             ChatState.active_text,
                             ChatState.active_sources,
+                            is_last=True,
                         ),
                     ),
                     # Rendering fully completed/persisted historical turns
@@ -50,10 +55,11 @@ def _assistant_message(msg: rx.Var[dict], is_last: rx.Var[bool]) -> rx.Component
                             msg["query"],
                             msg["text_content"],
                             msg["sources"],
+                            is_last=is_last,
                         ),
                     ),
                 ),
-                class_name="flex-1 min-w-0",
+                class_name="fyoa-enter flex-1 min-w-0",
             ),
             # Sources Panel rendered side-by-side
             rx.cond(

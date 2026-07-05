@@ -109,6 +109,21 @@ async def add_message(chat_id: str, message: Message) -> Message:
     return _row_to_message(row)
 
 
+async def remove_last_assistant_message(chat_id: str) -> None:
+    """Delete the most recent assistant turn (used by Regenerate)."""
+    db = await get_db()
+    cid = RecordID("chat", chat_id)
+    row = one(
+        await db.query(
+            "SELECT * FROM message WHERE chat = $c AND role = 'assistant' "
+            "ORDER BY created_at DESC LIMIT 1",
+            {"c": cid},
+        )
+    )
+    if row is not None:
+        await db.query("DELETE $m", {"m": row["id"]})
+
+
 async def _set_lifecycle(chat_id: str, field: str, *, now: bool) -> None:
     db = await get_db()
     value = "time::now()" if now else "NONE"

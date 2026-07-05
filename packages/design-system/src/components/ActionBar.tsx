@@ -1,5 +1,31 @@
+import { useEffect, useRef, useState } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.js";
+import { IconSwap } from "./IconSwap.js";
+
+const CopyGlyph = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="2" />
+    <path
+      d="M5 15V5a2 2 0 012-2h8"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+const CheckGlyph = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M5 13l4 4L19 7"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 /**
  * Per-answer action bar. Presentational: every control dispatches an intent the
@@ -40,10 +66,29 @@ export function ActionBar({
   layout = "row",
   className,
 }: ActionBarProps) {
+  const [copied, setCopied] = useState(false);
+  const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(resetTimer.current), []);
+
+  const handleCopy = () => {
+    onCopy?.("formatted");
+    setCopied(true);
+    clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => setCopied(false), 1600);
+  };
+
   return (
     <div className={cn(actionBarVariants({ layout }), className)} role="toolbar" aria-label="Answer actions">
-      <button type="button" className="rxp-action" onClick={() => onCopy?.("formatted")} aria-label="Copy answer">
-        Copy
+      <button
+        type="button"
+        className="rxp-action rxp-action--icon"
+        onClick={handleCopy}
+        aria-label={copied ? "Copied" : "Copy answer"}
+      >
+        <IconSwap active={copied}>
+          <CopyGlyph />
+          <CheckGlyph />
+        </IconSwap>
       </button>
       <button type="button" className="rxp-action" onClick={() => onCopy?.("plain")} aria-label="Copy as plain text">
         Copy plain

@@ -31,6 +31,16 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy reflex_perplexica
-      # Integration tests need SurrealDB + Temporal services; the unit tier is
-      # the CI gate, the integration tier runs in the pre-release full gate.
-      - run: uv run pytest tests/unit -q
+      # SurrealDB backs the repository integration tier. (Service containers can't
+      # override the image command, so run it as a background step.) The workflow
+      # integration tests self-provision Temporal via an in-process time-skipping
+      # server; the durability test needs a full Temporal cluster and skips here.
+      - name: Start SurrealDB
+        run: |
+          docker run -d --name surreal -p 8000:8000 surrealdb/surrealdb:v2.1.4 \
+            start --user root --pass root memory
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health >/dev/null 2>&1; then echo ready; break; fi
+            sleep 1
+          done
+      - run: uv run pytest tests/unit tests/integration -q

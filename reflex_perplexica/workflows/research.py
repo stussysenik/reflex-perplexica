@@ -60,6 +60,7 @@ class ResearchWorkflow:
     def __init__(self) -> None:
         self._events: list[StreamEvent] = []
         self._done = False
+        self._stop_requested = False
 
     @workflow.query
     def stream(self) -> list[StreamEvent]:
@@ -69,6 +70,14 @@ class ResearchWorkflow:
     @workflow.query
     def is_done(self) -> bool:
         return self._done
+
+    @workflow.signal
+    def stop(self) -> None:
+        """Request early completion. Honored at the next activity boundary: the
+        research loop stops iterating and the workflow proceeds straight to
+        synthesis/persist over whatever was gathered — a real completion, not a
+        cancellation, so partial output is kept."""
+        self._stop_requested = True
 
     def _elapsed_ms(self, start: object) -> int:
         return int((workflow.now() - start).total_seconds() * 1000)  # type: ignore[operator]
@@ -109,6 +118,9 @@ class ResearchWorkflow:
 
             for wb in await widget_task:
                 self._emit(start, EventKind.block, Stage.research, step="widget", block=wb)
+
+            if self._stop_requested:
+                self._emit(start, EventKind.progress, Stage.answer, step="Stopped")
 
             blocks = await self._synthesize(start, req, classification, gathered)
             await self._persist(req, blocks)
@@ -172,6 +184,8 @@ class ResearchWorkflow:
         gathered: list[SearchResult] = []
         iteration = 0
         while not budget_exceeded(iteration, self._elapsed_ms(start), req.mode_config):
+            if self._stop_requested:
+                break
             plan = await workflow.execute_activity(
                 act.plan,
                 act.PlanRequest(

@@ -27,6 +27,19 @@ def test_observability_disabled_without_keys() -> None:
     assert s.langsmith_enabled is False
 
 
+def test_gate_disabled_when_password_unset() -> None:
+    s = Settings(_env_file=None, llm_api_key="sk-x")  # type: ignore[call-arg]
+    assert s.gate_password == ""
+    assert s.gate_enabled is False
+
+
+def test_gate_enabled_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FYOA_GATE_PASSWORD", "hunter2")
+    s = Settings(_env_file=None, llm_api_key="sk-x")  # type: ignore[call-arg]
+    assert s.gate_password == "hunter2"
+    assert s.gate_enabled is True
+
+
 def test_langfuse_enabled_when_keys_present() -> None:
     s = Settings(  # type: ignore[call-arg]
         _env_file=None,

@@ -8,7 +8,11 @@ from reflex_perplexica import design_system as ds
 from reflex_perplexica.states.chat import ChatState
 
 
-def render_block(block: rx.Var[dict], valid_indices: rx.Var[list[int]]) -> rx.Component:
+def render_block(
+    block: rx.Var[dict],
+    valid_indices: rx.Var[list[int]],
+    streaming: rx.Var[bool] | bool = False,
+) -> rx.Component:
     """Dynamic block renderer using runtime conditions for text, widgets, and suggestions."""
     return rx.cond(
         block["type"] == "text",
@@ -17,9 +21,10 @@ def render_block(block: rx.Var[dict], valid_indices: rx.Var[list[int]]) -> rx.Co
                 text=block["content"],
                 valid_indices=valid_indices,
                 size="md",
+                streaming=streaming,
                 on_cite=ChatState.handle_cite_click,
             ),
-            class_name="leading-relaxed text-[var(--text-primary)] my-2",
+            class_name="fyoa-prose leading-relaxed text-[var(--text-primary)] my-2",
         ),
         rx.cond(
             block["type"] == "widget",
@@ -42,7 +47,7 @@ def render_block(block: rx.Var[dict], valid_indices: rx.Var[list[int]]) -> rx.Co
                         questions=block["questions"],
                         on_select=ChatState.submit_follow_up,
                     ),
-                    class_name="my-2",
+                    class_name="fyoa-enter my-2",
                 ),
                 rx.fragment(),
             ),
@@ -50,11 +55,16 @@ def render_block(block: rx.Var[dict], valid_indices: rx.Var[list[int]]) -> rx.Co
     )
 
 
-def blocks_list(blocks: rx.Var[list[dict]], valid_indices: rx.Var[list[int]]) -> rx.Component:
+def blocks_list(
+    blocks: rx.Var[list[dict]],
+    valid_indices: rx.Var[list[int]],
+    streaming: rx.Var[bool] | bool = False,
+) -> rx.Component:
     """Renders the answer block sequence with inline citation and widget bindings.
 
     `valid_indices` is computed server-side (Message.source_indices /
     ChatState.active_source_indices) — list vars have no client-side `.map`.
+    `streaming` drives CitedText's word-by-word reveal for the active turn only.
     """
     # Callers pass dict-shaped message fields typed Any; foreach needs a concrete
     # element type.
@@ -63,7 +73,7 @@ def blocks_list(blocks: rx.Var[list[dict]], valid_indices: rx.Var[list[int]]) ->
     return rx.box(
         rx.foreach(
             blocks,
-            lambda b: render_block(b, valid_indices),
+            lambda b: render_block(b, valid_indices, streaming),
         ),
         class_name="space-y-1 w-full",
     )

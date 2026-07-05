@@ -4,3 +4,183 @@
  * Layer order (theme, base, components, utilities) is declared by the app's
  * tailwind root stylesheet, so utilities override Carbon as intended. */
 @import "@carbon/styles/css/styles.css" layer(components);
+
+/* ── Motion vocabulary (D7) — one shared language, applied product-wide ───────
+ * Animate only transform/opacity/filter. Everything expressive sits behind
+ * prefers-reduced-motion: no-preference; reduced motion collapses to a
+ * near-instant opacity change. Kept unlayered so these hooks beat Carbon. */
+
+:root {
+  --rxp-card-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06),
+    0 2px 4px rgba(0, 0, 0, 0.04);
+  --rxp-card-shadow-hover:
+    0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.08),
+    0 4px 8px rgba(0, 0, 0, 0.06);
+}
+
+@keyframes fyoa-enter {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+@keyframes fyoa-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes rxp-word-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* Enter recipe: opacity + blur + 8px rise, staggerable via --fyoa-enter-delay. */
+.fyoa-enter {
+  opacity: 1;
+}
+.fyoa-card-shadow {
+  box-shadow: var(--rxp-card-shadow);
+  transition: box-shadow 150ms ease;
+}
+.fyoa-card-shadow:hover {
+  box-shadow: var(--rxp-card-shadow-hover);
+}
+/* Stable-width live counters (ETA/elapsed) so digits don't jitter each poll. */
+.fyoa-tabular {
+  font-variant-numeric: tabular-nums;
+}
+/* Answer prose readability. */
+.fyoa-prose {
+  text-wrap: pretty;
+}
+.fyoa-balance {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fyoa-enter {
+    animation: fyoa-enter 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+    animation-delay: var(--fyoa-enter-delay, 0ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fyoa-enter {
+    animation: fyoa-fade-in 120ms ease both;
+  }
+}
+
+/* ── IconSwap (D7) — two stacked icons cross-faded by data-state ──────────────*/
+.rxp-iconswap {
+  display: inline-grid;
+  place-items: center;
+}
+.rxp-iconswap__slot {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  opacity: 0;
+  transform: scale(0.8);
+  filter: blur(4px);
+}
+.rxp-iconswap[data-state="primary"] .rxp-iconswap__slot:first-child,
+.rxp-iconswap[data-state="secondary"] .rxp-iconswap__slot:last-child {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rxp-iconswap__slot {
+    transition: opacity 180ms ease, transform 180ms ease, filter 180ms ease;
+  }
+}
+
+/* ── ComposerInput (D8) — borderless auto-grow textarea ──────────────────────*/
+.rxp-composer {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text-primary, inherit);
+  font: inherit;
+  line-height: 1.5;
+  max-height: 12rem;
+}
+.rxp-composer::placeholder {
+  color: var(--text-placeholder, #8d8d8d);
+}
+.rxp-composer:disabled,
+.rxp-composer--busy {
+  opacity: 0.6;
+}
+
+/* ── StickToBottom (D4) — own scroll container + floating affordance ──────────*/
+.rxp-stick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.rxp-stick__viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.rxp-stick__to-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-default, rgba(0, 0, 0, 0.12));
+  background: var(--surface-raised, #fff);
+  color: var(--text-secondary, #525252);
+  box-shadow: var(--rxp-card-shadow-hover);
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rxp-stick__to-bottom {
+    animation: fyoa-enter 200ms ease both;
+  }
+}
+
+/* Icon action button (Copy↔Check) — align the swapped glyphs in the text bar. */
+.rxp-action--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── CitedText streaming word reveal (D3) — transient, torn down on settle ────*/
+.rxp-reveal-word {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rxp-reveal-word {
+    animation: rxp-word-in 150ms ease-out both;
+  }
+}

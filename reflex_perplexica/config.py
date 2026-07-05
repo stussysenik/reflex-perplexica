@@ -27,6 +27,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        populate_by_name=True,  # let the FYOA_GATE_PASSWORD alias resolve from env
     )
 
     # ── LLM provider (OpenAI-compatible: NVIDIA NIM, GLM Modal, etc.) ──────────
@@ -66,8 +67,17 @@ class Settings(BaseSettings):
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
 
+    # ── Access gate (single shared password; empty ⇒ gate disabled) ───────────
+    gate_password: str = Field(default="", alias="FYOA_GATE_PASSWORD")
+
     # ── Deployment ────────────────────────────────────────────────────────────
     app_domain: str = ""
+
+    @property
+    def gate_enabled(self) -> bool:
+        """The route gate only engages once a password is configured, so dev and
+        tests run unauthenticated."""
+        return bool(self.gate_password)
 
     @property
     def resolved_embedding_base_url(self) -> str:

@@ -34,6 +34,54 @@ def showcase() -> rx.Component:
                 ),
             ),
             _section(
+                "CitedText (streaming reveal)",
+                ds.cited_text(
+                    text="This answer reveals word by word [1] while the stream is live [2].",
+                    valid_indices=[1, 2],
+                    size="md",
+                    streaming=True,
+                ),
+            ),
+            _section(
+                "IconSwap (send ↔ stop)",
+                ds.icon_swap(
+                    rx.icon("arrow-up", size=18),
+                    rx.icon("square", size=18),
+                    active=False,
+                ),
+            ),
+            _section(
+                "ComposerInput",
+                ds.composer_input(
+                    value="",
+                    placeholder="Ask a follow-up… (Enter sends, Shift+Enter for a new line)",
+                    aria_label="Sample composer",
+                    min_rows=1,
+                    max_rows=8,
+                ),
+            ),
+            _section(
+                "StickToBottom",
+                rx.box(
+                    ds.stick_to_bottom(
+                        rx.vstack(
+                            *[
+                                rx.box(
+                                    f"Scrollable line {i + 1}",
+                                    class_name="py-2 text-sm",
+                                    color="var(--text-secondary)",
+                                )
+                                for i in range(24)
+                            ],
+                            class_name="p-3",
+                        ),
+                        streaming=True,
+                    ),
+                    class_name="h-56 rounded-lg overflow-hidden",
+                    border="1px solid var(--border-default)",
+                ),
+            ),
+            _section(
                 "SourceCard",
                 ds.source_card(
                     index=1,

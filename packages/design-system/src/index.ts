@@ -10,6 +10,34 @@ export { Loading, loadingVariants } from "./components/Loading.js";
 export type { LoadingProps } from "./components/Loading.js";
 export { CitedText, citedTextVariants, parseCitations } from "./components/CitedText.js";
 export type { CitedTextProps, CitedSegment } from "./components/CitedText.js";
+export {
+  initReveal,
+  splitWords,
+  isPrefix,
+  ingest,
+  tick,
+  settle,
+  flush,
+  settledText,
+  animatingWords,
+} from "./components/wordReveal.js";
+export type { RevealState } from "./components/wordReveal.js";
+export { IconSwap, iconSwapState } from "./components/IconSwap.js";
+export type { IconSwapProps, IconSwapState } from "./components/IconSwap.js";
+export {
+  ComposerInput,
+  composerInputVariants,
+  composerKeyIntent,
+  clampHeight,
+} from "./components/ComposerInput.js";
+export type { ComposerInputProps, ComposerIntent } from "./components/ComposerInput.js";
+export {
+  StickToBottom,
+  isNearBottom,
+  nextStuck,
+  RESTICK_THRESHOLD_PX,
+} from "./components/StickToBottom.js";
+export type { StickToBottomProps } from "./components/StickToBottom.js";
 export { SourceCard, sourceCardVariants } from "./components/SourceCard.js";
 export type { SourceCardProps } from "./components/SourceCard.js";
 export { ProgressTimeline, progressTimelineVariants } from "./components/ProgressTimeline.js";

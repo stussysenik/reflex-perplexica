@@ -19,7 +19,7 @@ def progress_timeline() -> rx.Component:
                 eta_label=ChatState.progress_eta,
                 state=ChatState.progress_state,
             ),
-            class_name="w-full p-4 rounded-xl border border-[var(--border-default)] bg-[var(--surface-whisper)] my-4",
+            class_name="fyoa-tabular w-full p-4 rounded-xl border border-[var(--border-default)] bg-[var(--surface-whisper)] my-4",
         ),
         rx.fragment(),
     )
