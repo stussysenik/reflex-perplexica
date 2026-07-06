@@ -194,3 +194,137 @@ async def purge_expired() -> int:
     for chat_id in ids:
         await purge(chat_id)
     return len(ids)
+
+
+async def get_chat_graph_data() -> dict[str, list[dict[str, Any]]]:
+    """Retrieve active (non-trashed) chats, parse keywords/citations, and return node-link JSON."""
+    from collections import defaultdict
+    from urllib.parse import urlparse
+
+    db = await get_db()
+    chat_rows = rows(await db.query("SELECT * FROM chat WHERE trashed_at IS NONE"))
+    chats = [_row_to_chat(r) for r in chat_rows]
+
+    if not chats:
+        return {"nodes": [], "edges": []}
+
+    chat_ids = [RecordID("chat", c.id) for c in chats]
+    msg_rows = rows(await db.query("SELECT * FROM message WHERE chat IN $ids", {"ids": chat_ids}))
+
+    chat_messages = defaultdict(list)
+    for m in msg_rows:
+        chat_id = key(m.get("chat"))
+        chat_messages[chat_id].append(_row_to_message(m))
+
+    STOP_WORDS = {
+        "the",
+        "and",
+        "a",
+        "of",
+        "to",
+        "in",
+        "is",
+        "that",
+        "it",
+        "on",
+        "for",
+        "with",
+        "as",
+        "was",
+        "what",
+        "how",
+        "why",
+        "who",
+        "where",
+        "which",
+        "about",
+        "this",
+        "an",
+        "but",
+        "by",
+        "if",
+        "or",
+        "so",
+        "up",
+        "out",
+        "at",
+    }
+
+    nodes = []
+    edges = []
+    added_nodes = set()
+    edge_pairs = set()
+
+    for c in chats:
+        c_id = c.id
+        # Size node based on message count + base size
+        val = len(chat_messages[c_id]) + 3
+        nodes.append(
+            {
+                "id": c_id,
+                "label": c.title or "Untitled Chat",
+                "title": f"Chat: {c.title or 'Untitled'}",
+                "group": "chat",
+                "val": val,
+            }
+        )
+
+        # Extract keywords from title
+        title_words = [
+            w.strip("?,.:;!\"'()-_").lower()
+            for w in (c.title or "").split()
+            if w.strip("?,.:;!\"'()-_").lower() not in STOP_WORDS
+            and len(w.strip("?,.:;!\"'()-_")) > 3
+        ]
+
+        # Take up to 3 most relevant keywords
+        for kw in title_words[:3]:
+            kw_id = f"kw:{kw}"
+            if kw_id not in added_nodes:
+                nodes.append(
+                    {
+                        "id": kw_id,
+                        "label": kw.capitalize(),
+                        "title": f"Topic: {kw.capitalize()}",
+                        "group": "topic",
+                        "val": 1.5,
+                    }
+                )
+                added_nodes.add(kw_id)
+
+            edge_key = (c_id, kw_id)
+            if edge_key not in edge_pairs:
+                edges.append({"from": c_id, "to": kw_id})
+                edge_pairs.add(edge_key)
+
+        # Extract source domains from messages
+        for msg in chat_messages[c_id]:
+            for src in msg.sources:
+                if not src.url:
+                    continue
+                try:
+                    parsed = urlparse(src.url)
+                    domain = parsed.netloc.replace("www.", "")
+                    if not domain:
+                        continue
+                    dom_id = f"domain:{domain}"
+                    if dom_id not in added_nodes:
+                        nodes.append(
+                            {
+                                "id": dom_id,
+                                "label": domain,
+                                "title": f"Source: {domain}",
+                                "group": "source",
+                                "val": 2.0,
+                            }
+                        )
+                        added_nodes.add(dom_id)
+
+                    edge_key = (c_id, dom_id)
+                    if edge_key not in edge_pairs:
+                        edges.append({"from": c_id, "to": dom_id})
+                        edge_pairs.add(edge_key)
+                except Exception:
+                    continue
+
+    return {"nodes": nodes, "edges": edges}

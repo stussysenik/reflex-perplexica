@@ -8,6 +8,7 @@
         "gathered": "",
         "iteration": 0,
         "available_actions": "web_search, academic_search, discussion_search, scrape_url, done",
+        "current_time": "Current UTC Date: 2026-07-05 (Sunday)",
         "actions": [
           {
             "type": "web_search",
@@ -24,6 +25,7 @@
         "gathered": "[several strong sources summarized]",
         "iteration": 3,
         "available_actions": "web_search, academic_search, scrape_url, done",
+        "current_time": "Current UTC Date: 2026-07-05 (Sunday)",
         "actions": [
           {
             "type": "done"
@@ -49,6 +51,10 @@
         {
           "prefix": "Available Actions:",
           "description": "comma-separated allowed action types"
+        },
+        {
+          "prefix": "Current Time:",
+          "description": "current date and day of week (e.g., Current UTC Date: YYYY-MM-DD (DayOfWeek))"
         },
         {
           "prefix": "Actions:",

@@ -15,6 +15,7 @@ _STATIC_COMMANDS: list[dict[str, str]] = [
     {"id": "go-home", "label": "Go to Search", "group": "Navigate"},
     {"id": "go-discover", "label": "Go to Discover", "group": "Navigate"},
     {"id": "go-library", "label": "Go to Library", "group": "Navigate"},
+    {"id": "go-graph", "label": "Go to Graph", "group": "Navigate"},
     {"id": "go-settings", "label": "Go to Settings", "group": "Navigate"},
     {"id": "mode-speed", "label": "Default mode: Speed", "hint": "~7s", "group": "Mode"},
     {"id": "mode-balanced", "label": "Default mode: Balanced", "hint": "~16s", "group": "Mode"},
@@ -25,6 +26,7 @@ _NAV_TARGETS: dict[str, str] = {
     "go-home": "/",
     "go-discover": "/discover",
     "go-library": "/library",
+    "go-graph": "/graph",
     "go-settings": "/settings",
 }
 

@@ -6,7 +6,7 @@
 //     ('/') only when offline
 //   • static assets (hashed js/css, fonts, images, app.css) — stale-while-
 //     revalidate: instant from cache, refreshed in the background
-const VERSION = "fyoa-v2";
+const VERSION = "fyoa-v3";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -52,16 +52,22 @@ self.addEventListener("fetch", (e) => {
   if (STATIC_RE.test(url.pathname)) {
     e.respondWith(
       caches.match(e.request).then((hit) => {
-        const refresh = fetch(e.request)
-          .then((res) => {
-            if (res && res.status === 200) {
-              const copy = res.clone();
-              caches.open(VERSION).then((cache) => cache.put(e.request, copy));
-            }
-            return res;
-          })
-          .catch(() => hit);
-        return hit || refresh;
+        const network = fetch(e.request).then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(VERSION).then((cache) => cache.put(e.request, copy));
+          }
+          return res;
+        });
+        // Cache hit → serve instantly, revalidate in the background. Cache miss →
+        // await the network. Never resolve with `undefined` (that throws
+        // "Failed to convert value to 'Response'"): fall back to the cached copy,
+        // else let the genuine network error surface.
+        if (hit) {
+          e.waitUntil(network.catch(() => {}));
+          return hit;
+        }
+        return network;
       }),
     );
   }

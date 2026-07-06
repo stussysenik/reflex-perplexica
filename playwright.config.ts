@@ -11,6 +11,7 @@ export default defineConfig({
   fullyParallel: false, // flows share the sovereign record; keep ordering simple
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
+  outputDir: ".web/test-results",
   use: {
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",

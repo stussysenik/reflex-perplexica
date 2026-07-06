@@ -95,7 +95,9 @@ async def test_stop_generation_is_noop_when_not_streaming(monkeypatch: pytest.Mo
 
 
 @pytest.mark.asyncio
-async def test_stop_generation_signals_and_clears_streaming(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_stop_generation_signals_and_clears_streaming(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import reflex_perplexica.workflows.worker as worker_mod
 
     signalled: list[Any] = []

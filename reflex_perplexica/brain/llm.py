@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from typing import Any, Literal, TypeVar
 
 import dspy
@@ -20,6 +21,13 @@ from reflex_perplexica.config import Settings, get_settings
 Lane = Literal["instant", "quality"]
 
 _T = TypeVar("_T")
+
+
+def get_current_time_str() -> str:
+    """Format the current UTC date and day of week: 'Current UTC Date: YYYY-MM-DD (DayOfWeek)'."""
+    now = datetime.now(timezone.utc)  # noqa: UP017
+    return f"Current UTC Date: {now.strftime('%Y-%m-%d')} ({now.strftime('%A')})"
+
 
 _dspy_configured = False
 _fake_installed = False

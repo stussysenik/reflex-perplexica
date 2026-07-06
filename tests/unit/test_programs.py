@@ -61,3 +61,20 @@ def test_suggester_caps_at_five() -> None:
     configure_fake_dspy({"questions": [f"q{i}?" for i in range(8)]})
     qs = get_suggester().forward(query="q", answer="a")
     assert 1 <= len(qs) <= 5
+
+
+def test_planner_includes_current_date() -> None:
+    from reflex_perplexica.brain.llm import get_current_time_str
+
+    lm = configure_fake_dspy({"actions": [{"type": "done"}]})
+    get_planner().forward(
+        query="test query",
+        gathered="test context",
+        iteration=1,
+        available_actions=["web_search", "done"],
+    )
+    expected_date = get_current_time_str()
+    assert len(lm.history) > 0
+    last_call = lm.history[-1]
+    message_contents = [msg["content"] for msg in last_call["messages"]]
+    assert any(expected_date in content for content in message_contents if content)

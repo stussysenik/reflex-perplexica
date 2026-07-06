@@ -66,7 +66,9 @@ def shared() -> rx.Component:
                 ),
                 rx.box(
                     rx.box(
-                        blocks_list(SharedState.message["blocks"], SharedState.message["source_indices"]),
+                        blocks_list(
+                            SharedState.message["blocks"], SharedState.message["source_indices"]
+                        ),
                         class_name="flex-1 min-w-0",
                     ),
                     sources_panel(SharedState.message["sources"]),

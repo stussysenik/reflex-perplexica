@@ -29,6 +29,7 @@
     "@carbon/react": "^1.111.0",
     "@carbon/styles": "^1.110.0",
     "class-variance-authority": "^0.7.1",
+    "vis-network": "^10.1.0",
     "xstate": "^5.32.3"
   },
   "peerDependencies": {

@@ -29,3 +29,7 @@ packages/*/dist/
 
 # Data
 /data/
+
+# Testing
+test-results/
+playwright-report/

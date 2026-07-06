@@ -21,6 +21,7 @@ class TailwindV4SourcedPlugin(rx.plugins.TailwindV4Plugin):
 config = rx.Config(
     app_name="reflex_perplexica",
     backend_port=8001,  # 8000 belongs to SurrealDB (compose port map)
+    api_url="http://127.0.0.1:8001",
     plugins=[
         rx.plugins.SitemapPlugin(),
         TailwindV4SourcedPlugin(),

@@ -184,7 +184,7 @@ class SuggestionChips(_Carbon):
     questions: rx.Var[list[str]]
     size: rx.Var[str]  # sm | md
 
-    on_select: rx.EventHandler[lambda question: [question]]
+    on_select: rx.EventHandler[lambda query: [query]]
 
 
 class WidgetCard(_Carbon):
@@ -243,6 +243,16 @@ class CommandPalette(_Carbon):
     on_select: rx.EventHandler[lambda command_id: [command_id]]
 
 
+class InteractiveGraph(_Carbon):
+    """Interactive node-link concept graph of chats (design-system `InteractiveGraph`)."""
+
+    tag = "InteractiveGraph"
+
+    data: rx.Var[dict]  # {nodes: [{id, label, title?, group?, val?}], edges: [{from, to, label?}]}
+
+    on_node_click: rx.EventHandler[lambda node_id: [node_id]]
+
+
 button = Button.create
 text_input = TextInput.create
 tag = Tag.create
@@ -260,3 +270,4 @@ widget_card = WidgetCard.create
 file_uploader = FileUploader.create
 mode_selector = ModeSelector.create
 command_palette = CommandPalette.create
+interactive_graph = InteractiveGraph.create

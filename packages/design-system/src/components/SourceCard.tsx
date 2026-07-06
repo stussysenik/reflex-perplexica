@@ -49,8 +49,22 @@ export function SourceCard({
         {index}
       </span>
       <a className="rxp-source-card__link" href={url} target="_blank" rel="noreferrer">
+        <span className="rxp-source-card__meta">
+          <img
+            className="rxp-source-card__favicon"
+            src={`https://icons.duckduckgo.com/ip3/${hostOf(url)}.ico`}
+            alt=""
+            width={16}
+            height={16}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.style.visibility = "hidden";
+            }}
+          />
+          <span className="rxp-source-card__host">{hostOf(url)}</span>
+        </span>
         <span className="rxp-source-card__title">{title}</span>
-        <span className="rxp-source-card__host">{hostOf(url)}</span>
       </a>
       {snippet ? <p className="rxp-source-card__snippet">{snippet}</p> : null}
     </article>

@@ -19,6 +19,7 @@ _NAV: list[tuple[str, str, str]] = [
     ("/", "Search", "search"),
     ("/discover", "Discover", "compass"),
     ("/library", "Library", "library"),
+    ("/graph", "Graph", "network"),
 ]
 
 

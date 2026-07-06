@@ -57,7 +57,9 @@ def composer(
     submit_action = on_submit if on_submit is not None else SearchState.submit
 
     # While streaming the send control acts as Stop; otherwise it submits.
-    send_click = rx.cond(streaming, on_stop, submit_action) if on_stop is not None else submit_action
+    send_click = (
+        rx.cond(streaming, on_stop, submit_action) if on_stop is not None else submit_action
+    )
 
     # Disable button if uploads are in progress (but never while streaming — Stop
     # must stay clickable).

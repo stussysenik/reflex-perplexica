@@ -11,7 +11,18 @@ import reflex as rx
 from fastapi import FastAPI, File, UploadFile
 
 from reflex_perplexica.observability import init_tracing
-from reflex_perplexica.pages import chat, discover, home, library, login, settings, shared, showcase
+from reflex_perplexica.pages import (
+    chat,
+    discover,
+    graph,
+    home,
+    library,
+    login,
+    settings,
+    shared,
+    showcase,
+)
+from reflex_perplexica.pages.graph import GraphState
 from reflex_perplexica.states.auth import AuthState
 from reflex_perplexica.states.chat import ChatState
 from reflex_perplexica.states.library import LibraryState
@@ -36,7 +47,16 @@ app = rx.App(
         rx.el.script(
             """
             if ('serviceWorker' in navigator) {
+                var isDev = ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname);
                 window.addEventListener('load', () => {
+                    if (isDev) {
+                        // The PWA cache is a dev hazard: it serves stale hashed chunks
+                        // and intercepts the dev server's module graph, breaking HMR and
+                        // client hydration. Self-heal a browser that registered it before.
+                        navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
+                        if (window.caches) caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+                        return;
+                    }
                     navigator.serviceWorker.register('/sw.js').then((reg) => {
                         console.log('SW registered:', reg);
                     }).catch((err) => {
@@ -111,12 +131,20 @@ app.add_page(
     on_load=[AuthState.require_gate, LibraryState.on_load],
 )
 app.add_page(
+    graph,
+    route="/graph",
+    title="Graph · FYOA",
+    on_load=[AuthState.require_gate, GraphState.on_load],
+)
+app.add_page(
     settings,
     route="/settings",
     title="Settings · FYOA",
     on_load=[AuthState.require_gate, SettingsState.on_load],
 )
 app.add_page(shared, route="/s/[slug]", title="Shared · FYOA", on_load=AuthState.require_gate)
-app.add_page(showcase, route="/showcase", title="Design system · FYOA", on_load=AuthState.require_gate)
+app.add_page(
+    showcase, route="/showcase", title="Design system · FYOA", on_load=AuthState.require_gate
+)
 # The gate's own door — already-authed visitors skip the form.
 app.add_page(login, route="/login", title="Sign in · FYOA", on_load=AuthState.redirect_if_verified)

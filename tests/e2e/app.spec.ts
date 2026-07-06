@@ -7,7 +7,7 @@ test.describe("core flows", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "What do you want to know?" })).toBeVisible();
     await page.goto("/discover");
-    await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Discover", exact: true })).toBeVisible();
     await page.goto("/library");
     await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
     await page.goto("/settings");
@@ -18,6 +18,7 @@ test.describe("core flows", () => {
     await page.goto("/");
     const composer = page.locator("#composer-input");
     await composer.fill(QUERY);
+    await page.waitForTimeout(200); // Wait for debounce_input (100ms) to sync
     await composer.press("Enter");
 
     await page.waitForURL(/\/c\//, { timeout: 30_000 });
@@ -36,17 +37,20 @@ test.describe("core flows", () => {
 
   test("command palette opens, filters, and navigates", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("ControlOrMeta+KeyK");
+    await page.locator("body").click(); // Focus page body
+    await page.waitForTimeout(300); // Let hydration complete
+    await page.keyboard.press("ControlOrMeta+k");
     const input = page.getByRole("combobox", { name: "Command palette" });
     await expect(input).toBeVisible();
     await expect(input).toBeFocused();
 
     await input.fill("library");
+    await page.waitForTimeout(200); // Let input settle
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/library/);
 
     // Escape closes a reopened palette without navigating.
-    await page.keyboard.press("ControlOrMeta+KeyK");
+    await page.keyboard.press("ControlOrMeta+k");
     await expect(page.getByRole("combobox", { name: "Command palette" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("combobox", { name: "Command palette" })).toBeHidden();

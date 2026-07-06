@@ -15,6 +15,10 @@
           "description": "numbered sources: '[1] title — url — snippet' per line"
         },
         {
+          "prefix": "Current Time:",
+          "description": "current date and day of week (e.g., Current UTC Date: YYYY-MM-DD (DayOfWeek))"
+        },
+        {
           "prefix": "Reasoning:",
           "description": "${reasoning}"
         },

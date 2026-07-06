@@ -67,18 +67,20 @@ def _planner_demos() -> list[dspy.Example]:
             gathered="",
             iteration=0,
             available_actions="web_search, academic_search, discussion_search, scrape_url, done",
+            current_time="Current UTC Date: 2026-07-05 (Sunday)",
             actions=[
                 {"type": "web_search", "query": "solid-state battery advances 2026"},
                 {"type": "academic_search", "query": "solid-state electrolyte breakthrough"},
             ],
-        ).with_inputs("query", "gathered", "iteration", "available_actions"),
+        ).with_inputs("query", "gathered", "iteration", "available_actions", "current_time"),
         dspy.Example(
             query="latest solid-state battery advances",
             gathered="[several strong sources summarized]",
             iteration=3,
             available_actions="web_search, academic_search, scrape_url, done",
+            current_time="Current UTC Date: 2026-07-05 (Sunday)",
             actions=[{"type": "done"}],
-        ).with_inputs("query", "gathered", "iteration", "available_actions"),
+        ).with_inputs("query", "gathered", "iteration", "available_actions", "current_time"),
     ]
 
 
@@ -87,8 +89,9 @@ def _synthesizer_demos() -> list[dspy.Example]:
         dspy.Example(
             query="who wrote Dune?",
             sources="[1] Dune (novel) — https://en.wikipedia.org/wiki/Dune_(novel) — Frank Herbert, 1965",
+            current_time="Current UTC Date: 2026-07-05 (Sunday)",
             answer="*Dune* was written by Frank Herbert and first published in 1965 [1].",
-        ).with_inputs("query", "sources"),
+        ).with_inputs("query", "sources", "current_time"),
     ]
 
 

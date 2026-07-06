@@ -48,6 +48,8 @@ export { SuggestionChips, suggestionChipsVariants } from "./components/Suggestio
 export type { SuggestionChipsProps } from "./components/SuggestionChips.js";
 export { WidgetCard, widgetCardVariants } from "./components/WidgetCard.js";
 export type { WidgetCardProps, WidgetKind } from "./components/WidgetCard.js";
+export { InteractiveGraph } from "./components/InteractiveGraph.js";
+export type { InteractiveGraphProps, GraphData, GraphNode, GraphEdge } from "./components/InteractiveGraph.js";
 export { FileUploader, fileUploaderVariants } from "./components/FileUploader.js";
 export type { FileUploaderProps, UploadFile, UploadFileStatus } from "./components/FileUploader.js";
 export { ModeSelector, modeSelectorVariants } from "./components/ModeSelector.js";

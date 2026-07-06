@@ -32,8 +32,8 @@ class Settings(BaseSettings):
 
     # ── LLM provider (OpenAI-compatible: NVIDIA NIM, GLM Modal, etc.) ──────────
     llm_api_key: str = Field(..., description="Required — bring-up fails without it.")
-    llm_base_url: str = "https://api.us-west-2.modal.direct/v1"
-    llm_model: str = "zai-org/GLM-5.1-FP8"
+    llm_base_url: str = "https://api.cerebras.ai/v1"
+    llm_model: str = "gemma-4-31b"
     embedding_base_url: str = ""  # defaults to llm_base_url when blank
     embedding_api_key: str = ""  # defaults to llm_api_key when blank
     embedding_model: str = "nvidia/nv-embedqa-e5-v5"
