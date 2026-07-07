@@ -1,0 +1,4 @@
+# Encrypt real secret env files at rest in the repo via git-crypt.
+# Decrypted transparently on checkout for anyone with the shared key.
+.env.local filter=git-crypt diff=git-crypt
+deploy/.env filter=git-crypt diff=git-crypt
