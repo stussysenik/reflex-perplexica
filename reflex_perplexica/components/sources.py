@@ -30,6 +30,8 @@ def sources_panel(sources: rx.Var[list[dict]]) -> rx.Component:
                 snippet=src["snippet"],
                 state=card_state,
             ),
+            # Scroll anchor for handle_cite_click's rx.scroll_to(f"source-{index}").
+            id="source-" + src["index"].to_string(),
             class_name="fyoa-enter fyoa-card-shadow rounded-lg",
             style={"--fyoa-enter-delay": (capped * 70).to_string() + "ms"},
         )

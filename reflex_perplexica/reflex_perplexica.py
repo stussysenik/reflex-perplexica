@@ -48,21 +48,31 @@ app = rx.App(
             """
             if ('serviceWorker' in navigator) {
                 var isDev = ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname);
-                window.addEventListener('load', () => {
-                    if (isDev) {
-                        // The PWA cache is a dev hazard: it serves stale hashed chunks
-                        // and intercepts the dev server's module graph, breaking HMR and
-                        // client hydration. Self-heal a browser that registered it before.
-                        navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
-                        if (window.caches) caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
-                        return;
-                    }
-                    navigator.serviceWorker.register('/sw.js').then((reg) => {
-                        console.log('SW registered:', reg);
-                    }).catch((err) => {
-                        console.error('SW reg error:', err);
+                if (isDev) {
+                    // The PWA cache is a dev hazard: it serves a stale hashed app shell
+                    // and route manifest, so HMR keeps throwing "No module update found
+                    // for route ..." against routes that no longer exist. Unregistering
+                    // alone is not enough — a tab already controlled by the stale SW
+                    // keeps serving its cached manifest until it reloads. So purge, then
+                    // if this tab is under SW control, reload ONCE to escape it.
+                    Promise.all([
+                        navigator.serviceWorker.getRegistrations().then((regs) => Promise.all(regs.map((r) => r.unregister()))),
+                        window.caches ? caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))) : Promise.resolve(),
+                    ]).then(() => {
+                        if (navigator.serviceWorker.controller && !sessionStorage.getItem('sw-dev-purged')) {
+                            sessionStorage.setItem('sw-dev-purged', '1');
+                            location.reload();
+                        }
                     });
-                });
+                } else {
+                    window.addEventListener('load', () => {
+                        navigator.serviceWorker.register('/sw.js').then((reg) => {
+                            console.log('SW registered:', reg);
+                        }).catch((err) => {
+                            console.error('SW reg error:', err);
+                        });
+                    });
+                }
             }
             document.addEventListener('keydown', (e) => {
                 if (e.key === '/' && document.activeElement && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {

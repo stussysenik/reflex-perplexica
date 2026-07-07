@@ -23,53 +23,69 @@ def _user_message(msg: rx.Var[dict]) -> rx.Component:
 
 
 def _assistant_message(msg: rx.Var[dict], is_last: rx.Var[bool]) -> rx.Component:
-    # Turn text for copy/TTS is computed server-side: Message.text_content
-    # (persisted turns) and ChatState.active_text (the streaming turn).
+    # Completed/persisted turns only. The in-flight turn renders on the dedicated
+    # active_turn() surface below — during a turn the last message is the user's,
+    # so no assistant message exists here to gate a streaming branch on.
+    # Turn text for copy/TTS is Message.text_content, computed server-side.
     return rx.box(
         rx.box(
             # Answer content container — enters with the shared recipe (D7).
             rx.box(
-                rx.cond(
-                    is_last & ChatState.streaming,
-                    # Rendering the active streaming turn (word-by-word reveal).
-                    rx.box(
-                        blocks_list(
-                            ChatState.active_blocks,
-                            ChatState.active_source_indices,
-                            streaming=True,
-                        ),
-                        progress_timeline(),
-                        action_bar(
-                            msg["id"],
-                            msg["query"],
-                            ChatState.active_text,
-                            ChatState.active_sources,
-                            is_last=True,
-                        ),
-                    ),
-                    # Rendering fully completed/persisted historical turns
-                    rx.box(
-                        blocks_list(msg["blocks"], msg["source_indices"]),
-                        action_bar(
-                            msg["id"],
-                            msg["query"],
-                            msg["text_content"],
-                            msg["sources"],
-                            is_last=is_last,
-                        ),
-                    ),
+                blocks_list(msg["blocks"], msg["source_indices"]),
+                action_bar(
+                    msg["id"],
+                    msg["query"],
+                    msg["text_content"],
+                    msg["sources"],
+                    is_last=is_last,
                 ),
                 class_name="fyoa-enter flex-1 min-w-0",
             ),
             # Sources Panel rendered side-by-side
-            rx.cond(
-                is_last & ChatState.streaming,
-                sources_panel(ChatState.active_sources),
-                sources_panel(msg["sources"]),
-            ),
+            sources_panel(msg["sources"]),
             class_name="flex flex-col lg:flex-row gap-6 w-full",
         ),
         class_name="flex flex-col my-6 border-b border-[var(--border-default)] pb-6 w-full",
+    )
+
+
+def active_turn() -> rx.Component:
+    """Streaming render host for the in-flight turn, gated on ``ChatState.streaming``
+    rather than a persisted assistant message.
+
+    This is the missing surface: during a turn the last row in ``messages`` is the
+    user's query, so ``_assistant_message`` never mounts. This component gives every
+    already-built streaming behavior — progress timeline, word-by-word reveal, live
+    sources, and the action bar — a place to appear from the ``active_*`` vars. On
+    completion ``streaming`` flips false, this unmounts, and the persisted assistant
+    turn renders the completed path: a clean handoff with no double-render.
+    """
+    return rx.cond(
+        ChatState.streaming,
+        rx.box(
+            rx.box(
+                rx.box(
+                    progress_timeline(),
+                    blocks_list(
+                        ChatState.active_blocks,
+                        ChatState.active_source_indices,
+                        streaming=True,
+                    ),
+                    action_bar(
+                        ChatState.active_message_id,
+                        ChatState.active_query,
+                        ChatState.active_text,
+                        ChatState.active_sources,
+                        is_last=True,
+                    ),
+                    class_name="fyoa-enter flex-1 min-w-0",
+                ),
+                sources_panel(ChatState.active_sources),
+                class_name="flex flex-col lg:flex-row gap-6 w-full",
+            ),
+            class_name="flex flex-col my-6 border-b border-[var(--border-default)] pb-6 w-full",
+        ),
+        rx.fragment(),
     )
 
 

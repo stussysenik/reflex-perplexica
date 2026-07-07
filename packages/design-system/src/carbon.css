@@ -559,3 +559,125 @@
   border-color: var(--border-strong, #8d8d8d);
   color: var(--theme-color, #0f62fe);
 }
+
+/* ── ProgressTimeline (D-progress) — staged, systematic research steps ─────────
+ * A short, discrete list of stages (classify → research → answer). Each new
+ * substep enters as a step, the most recent step pulses, and a stepless-but-
+ * running timeline shows a shimmer skeleton. Motion is transform/opacity/filter
+ * only and collapses under prefers-reduced-motion. */
+.rxp-progress {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rxp-progress__step {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.125rem 0;
+}
+.rxp-progress__stage {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #6f6f6f);
+}
+.rxp-progress__label {
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--text-primary, #161616);
+  text-wrap: pretty;
+}
+.rxp-progress__elapsed {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #525252);
+}
+.rxp-progress__eta {
+  padding-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #525252);
+}
+/* Active (most recent) step: accent the stage badge. */
+.rxp-progress__step[data-active="true"] .rxp-progress__stage {
+  color: var(--text-accent, #0f62fe);
+}
+
+/* Skeleton — phase label + shimmer rows before the first substep arrives. */
+.rxp-progress__phase {
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary, #525252);
+}
+.rxp-progress__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rxp-progress__skeleton-row {
+  height: 0.75rem;
+  border-radius: 0.25rem;
+  background: var(--surface-hover, rgba(0, 0, 0, 0.06));
+}
+.rxp-progress__skeleton-row:nth-child(1) {
+  width: 88%;
+}
+.rxp-progress__skeleton-row:nth-child(2) {
+  width: 66%;
+}
+.rxp-progress__skeleton-row:nth-child(3) {
+  width: 78%;
+}
+
+@keyframes rxp-progress-step-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+@keyframes rxp-progress-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes rxp-progress-shimmer {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rxp-progress__step {
+    animation: rxp-progress-step-in 320ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  }
+  .rxp-progress__step[data-active="true"] .rxp-progress__stage {
+    animation: rxp-progress-pulse 1.4s ease-in-out infinite;
+  }
+  .rxp-progress__skeleton-row {
+    animation: rxp-progress-shimmer 1s ease-in-out infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rxp-progress__step {
+    animation: fyoa-fade-in 120ms ease both;
+  }
+}

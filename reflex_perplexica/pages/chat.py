@@ -7,7 +7,7 @@ import reflex as rx
 from reflex_perplexica import design_system as ds
 from reflex_perplexica.components.composer import composer
 from reflex_perplexica.components.shell import app_shell
-from reflex_perplexica.components.thread import error_card, message_thread
+from reflex_perplexica.components.thread import active_turn, error_card, message_thread
 from reflex_perplexica.states.chat import ChatState
 from reflex_perplexica.states.search import SearchState
 
@@ -21,6 +21,9 @@ def chat() -> rx.Component:
             ds.stick_to_bottom(
                 rx.box(
                     message_thread(),
+                    # Active-turn streaming surface — the in-flight answer, progress,
+                    # and sources, decoupled from the persisted message list.
+                    active_turn(),
                     error_card(),
                     class_name="w-full space-y-6 pb-28",
                 ),

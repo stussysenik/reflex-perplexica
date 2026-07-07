@@ -83,6 +83,38 @@ class ChatState(rx.State):
     def active_source_indices(self) -> list[int]:
         return [s["index"] for s in self.active_sources]
 
+    @rx.var
+    def active_query(self) -> str:
+        """The in-flight turn's user query — the last message is the user's during a turn."""
+        if not self.messages:
+            return ""
+        return self.messages[-1].get("query", "")
+
+    @rx.var
+    def active_message_id(self) -> str:
+        """The in-flight turn's triggering user-message id, scoping the live action bar."""
+        if not self.messages:
+            return ""
+        return self.messages[-1].get("id", "")
+
+    def _start_active_turn(self) -> None:
+        """Optimistically open the active-turn surface with a running skeleton.
+
+        Clears the previous turn's ``active_*`` state and flips ``streaming`` on with
+        ``progress_state='running'`` so ProgressTimeline shows its skeleton on the
+        same render as the user bubble, before ``poll_workflow`` connects to Temporal.
+        """
+        self.active_blocks = []
+        self.active_sources = []
+        self.active_suggestions = []
+        self.active_widgets = []
+        self.progress_steps = []
+        self.progress_eta = ""
+        self.active_error = ""
+        self.current_step_label = "Starting research…"
+        self.progress_state = "running"
+        self.streaming = True
+
     @rx.event
     async def on_load(self) -> Any | None:
         """Page mount entrypoint: load chat history and run research loop if query is fresh."""
@@ -126,6 +158,8 @@ class ChatState(rx.State):
             auth = await self.get_state(AuthState)
             if not auth.verified:
                 return None
+            # Immediate, never-blank feedback for a fresh query (same as follow-ups).
+            self._start_active_turn()
             return ChatState.poll_workflow
         return None
 
@@ -321,6 +355,11 @@ class ChatState(rx.State):
         if chat:
             self._chat = chat
             self.messages = [m.model_dump() for m in chat.messages]
+
+        # Optimistically open the active-turn surface on the same render as the
+        # user bubble — a running skeleton shows before Temporal connects, so the
+        # answer area is never blank. poll_workflow then fills the live substeps.
+        self._start_active_turn()
 
         # Trigger Temporal loop for follow-up turn by returning EventSpec
         return ChatState.poll_workflow

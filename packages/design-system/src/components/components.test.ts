@@ -3,6 +3,7 @@ import { parseCitations } from "./CitedText.js";
 import { cycleIndex, filterCommands } from "./CommandPalette.js";
 import type { CommandItem } from "./CommandPalette.js";
 import { iconSwapState } from "./IconSwap.js";
+import { activeStepIndex, isSkeleton } from "./ProgressTimeline.js";
 import { clampHeight, composerKeyIntent } from "./ComposerInput.js";
 import { isNearBottom, nextStuck } from "./StickToBottom.js";
 import {
@@ -89,6 +90,22 @@ describe("iconSwapState", () => {
   it("maps active flag to the shown slot", () => {
     expect(iconSwapState(false)).toBe("primary");
     expect(iconSwapState(true)).toBe("secondary");
+  });
+});
+
+describe("ProgressTimeline logic", () => {
+  it("shows the skeleton only while running with no steps", () => {
+    expect(isSkeleton("running", 0)).toBe(true);
+    expect(isSkeleton("running", 2)).toBe(false);
+    expect(isSkeleton("done", 0)).toBe(false);
+    expect(isSkeleton("error", 0)).toBe(false);
+    expect(isSkeleton(undefined, 0)).toBe(false);
+  });
+
+  it("marks the most recent step active, or -1 when empty", () => {
+    expect(activeStepIndex(0)).toBe(-1);
+    expect(activeStepIndex(1)).toBe(0);
+    expect(activeStepIndex(3)).toBe(2);
   });
 });
 

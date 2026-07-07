@@ -156,6 +156,7 @@ class ProgressTimeline(_Carbon):
 
     steps: rx.Var[list[dict]]  # {stage, label, elapsedMs}
     eta_label: rx.Var[str]
+    phase_label: rx.Var[str]  # current phase, shown on the skeleton before the first substep
     state: rx.Var[str]  # running | done | error
 
 
